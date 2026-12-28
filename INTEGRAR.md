@@ -163,6 +163,7 @@ O Kore nasceu do OpenCode, mas os plugins são outros: rodam dentro da própria 
 - `kore/janela.js` — orbe, ajustes e a conversa com o chat. O microfone e o som são os do navegador da janela, com cancelamento de eco.
 - `kore/texto.js` — ditado (grava, transcreve com `gemini-transcribe-1` e escreve na caixa do Kore, sem enviar), transcrição guardada e aviso de versão. A caixa é achada por `[data-component="composer-editor"]`.
 - O Kore não atualiza plugin instalado por endereço. Instalar de novo por cima funciona: a janela troca a versão na hora e os ajustes ficam.
+- **Atualizar agora** (`atualizar`, em `janela.js`) abre `/settings?tab=plugins` por um link interno, preenche o endereço e clica em Instalar, o que só abre a confirmação do Kore. **Nunca clique em "Verifiquei, instalar" por ela**: a verificação é da pessoa. Se a tela do Kore mudar, a Lara copia o endereço e explica o caminho.
 - O Kore troca o `id` do plugin pelo **nome do repositório**. Não conte com o `id` do `kore.json`.
 - O chat atende em `127.0.0.1`, numa porta que muda. O plugin descobre a porta vendo com quem a janela conversa; a senha é a própria janela que põe.
 - Sessão nova só existe no chat depois do primeiro pedido; antes, a aba aponta para `/new-session`. Nesse caso a Lara escreve o pedido na caixa do Kore e aperta enviar, para valer o projeto e o modelo da tela.

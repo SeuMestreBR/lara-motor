@@ -2,6 +2,14 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.3 — 28/12/2026
+
+- **Sessão nova já com o pedido:** diga *"abre uma sessão nova e cria a página de contato"*. Abrir e mandar agora são um passo só. A sessão anterior continua trabalhando, e a Lara avisa quando ela terminar.
+- **Como ela chama você:** escreva seu nome ou apelido nos ajustes. Ela usa na saudação e de vez em quando na conversa.
+- **Versão nova avisada por voz:** ela conta uma vez, quando vocês estiverem conversando. Dá para desligar nos ajustes, e ela nunca liga o microfone sozinha.
+- **Atualizar sem copiar endereço:** diga *"atualiza"* ou clique em **Atualizar agora** nos ajustes. A loja abre com tudo preenchido e falta só o seu clique em **Verifiquei, instalar**.
+- Se já houver uma sessão nova e vazia na tela, a Lara usa essa, em vez de abrir outra.
+
 ## 1.1.2 — 28/12/2026
 
 - Autoria: **by SeuMestreBR** na loja, nos ajustes, no orbe e no começo de cada arquivo.

@@ -30,7 +30,7 @@ https://github.com/SeuMestreBR/lara-motor/releases/latest/download/lara-motor.zi
 
 ![Tela da Loja de plugins do Kore com o endereço colado no campo Instalar via repositório](imagens/loja.jpg)
 
-**4. Clique no orbe** que aparece no canto da janela. Na primeira vez abrem os ajustes: cole a chave, escolha modelo, voz e visual e clique em **Guardar**.
+**4. Clique no orbe** que aparece no canto da janela. Na primeira vez abrem os ajustes: cole a chave, escreva como ela deve chamar você, escolha modelo, voz e visual e clique em **Guardar**.
 
 ![Ajustes da Lara no Kore: chave do Gemini, modelo Gemini Live, voz, narração, tamanho e visual do orbe](imagens/ajustes.jpg)
 
@@ -42,6 +42,7 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 
 - *"Cria uma página de contato e coloca no menu"*: ela manda para o chat e vai contando os passos
 - *"Como está indo?"* · *"Para"* · *"Fica quieta até terminar"*
+- *"Abre uma sessão nova e cria a página de contato"*: a nova já começa com o pedido, e a anterior continua o que estava fazendo
 - *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
 - *"Primeiro só planeja"* · *"Pode executar"*
 
@@ -73,7 +74,7 @@ Seda, Oceano, Brasa e Cristal.
 
 ## Atualizar e remover
 
-A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes. Para atualizar, **instale de novo pelo mesmo endereço, por cima**. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
+A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes e avisa por voz, uma vez, quando vocês estiverem conversando (dá para desligar). Diga *"atualiza"* ou clique em **Atualizar agora** nos ajustes: ela abre a loja com o endereço preenchido, e você clica em **Verifiquei, instalar**. Também dá para instalar de novo, por cima, pelo mesmo endereço. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
 
 **Desativar ou remover:** Loja de plugins → **Plugins instalados**.
 

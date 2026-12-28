@@ -60,7 +60,12 @@
     async modo(ctx, b) { const agent = ({ planejar: "plan", executar: "build" })[b.modo]; if (!agent) throw new Error("Use planejar ou executar."); await ctx.session.switchAgent({ sessionID: b.conversa, agent }); return { ok: true, vale: "a partir do próximo pedido" } },
     async parar(ctx, b) { const r = await ctx.session.interrupt({ sessionID: b.conversa, resume: false }); return { parou: r?.interrupted !== false } },
     async conversas(ctx) { return { conversas: (await doProjeto(ctx)).map((s, i) => ({ numero: i + 1, id: s.id, titulo: s.title, trabalhando: trabalhando(s) })) } },
-    async nova(ctx, b) { const s = await ctx.session.create({ title: corta(b.titulo || "Conversa com a Lara", 80) }); return { conversa: s.id, titulo: s.title } },
+    /** Com pedido, abre e já manda, de uma vez. Se só o envio falhar, a conversa aberta é informada, para ninguém abrir outra. */
+    async nova(ctx, b) {
+      const t = String(b.pedido || "").trim(), s = await ctx.session.create({ title: corta(b.titulo || t.split("\n")[0].slice(0, 60) || "Conversa com a Lara", 80) }), r = { conversa: s.id, titulo: s.title }
+      if (!t) return r
+      try { return { ...r, ...(await PEDIDOS.enviar(ctx, { conversa: s.id, pedido: t })) } } catch (e) { return { ...r, erro: `A conversa nova abriu, mas o pedido não foi (${e.message}). Mande de novo com enviar_pedido, sem abrir outra.` } }
+    },
   };
   const tudo = { corta, conversa, trabalhando, PEDIDOS };
   if (typeof module === 'object' && module.exports) module.exports = tudo;
