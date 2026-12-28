@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // CONVERSA: o que a Lara sabe e faz dentro do OpenCode. Usado pelos dois jeitos de falar com ela: direto no OpenCode (index.ts) e pelo navegador (pagina.html).
 // Aqui não há chave, som nem tela: só as ações, o que ela conta sozinha e em qual conversa está trabalhando.
 (() => {

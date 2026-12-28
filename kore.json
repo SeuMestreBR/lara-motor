@@ -1,8 +1,8 @@
 {
   "id": "lara",
   "name": "Lara",
-  "version": "1.1.1",
-  "author": "comunidade",
+  "version": "1.1.2",
+  "author": "SeuMestreBR",
   "description": "Assistente de voz: o orbe flutua na janela, você fala e ela manda para o chat, conta o andamento e avisa quando termina.",
   "category": "audio",
   "entry_js": "index.js",

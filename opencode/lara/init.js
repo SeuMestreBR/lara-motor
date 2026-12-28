@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // Parte de janela (OpenCode Desktop): o orbe que flutua por cima do OpenCode, o microfone e a caixa de som. A conversa com o Google e as ações moram em index.ts.
 // Clicar no orbe começa a conversa, cala a Lara enquanto ela fala ou encerra; arrastar muda de lugar.
 const plugin = require("@opencode/plugin"), ui = require("@opencode/ui")

@@ -1,6 +1,8 @@
 {
   "name": "lara-opencode",
   "version": "1.1.0",
+  "author": "SeuMestreBR (https://github.com/SeuMestreBR/lara-motor)",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "Lara: conversa por voz com o OpenCode",
   "exports": { ".": "./index.ts", "./gui-experimental": "./plugin.toml" }

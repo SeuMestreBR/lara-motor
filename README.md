@@ -1,5 +1,9 @@
 # Lara — fale com o seu programa e ela faz
 
+**by [SeuMestreBR](https://github.com/SeuMestreBR)**
+
+[![Downloads](https://img.shields.io/github/downloads/SeuMestreBR/lara-motor/total?label=downloads&color=6a4dff)](https://github.com/SeuMestreBR/lara-motor/releases) [![Versão](https://img.shields.io/github/v/release/SeuMestreBR/lara-motor?label=vers%C3%A3o&color=35a48a)](NOVIDADES.md)
+
 Assistente de voz em tempo real, com um orbe animado que flutua na janela. Você fala; ela escreve o pedido no chat, conta o andamento e avisa quando termina.
 
 ![Demonstração: a pessoa pede uma página de contato por voz, a Lara manda para o chat, narra os passos e avisa que terminou](imagens/como-funciona.gif)
@@ -8,7 +12,7 @@ Assistente de voz em tempo real, com um orbe animado que flutua na janela. Você
 
 Serve para três coisas:
 
-- **[Kore Desktop](#instalar-no-kore)**: instala colando o endereço deste repositório
+- **[Kore Desktop](#instalar-no-kore)**: instala colando um endereço na loja de plugins
 - **[OpenCode Desktop oficial](#usar-no-opencode-desktop-o-oficial)**: copiando uma pasta
 - **[Qualquer sistema ou site](#colocar-no-seu-sistema)**: dois arquivos, sem servidor e sem biblioteca
 
@@ -21,7 +25,7 @@ Serve para três coisas:
 **3. Cole o endereço** em **Instalar via repositório** e clique em **Instalar**:
 
 ```
-https://github.com/SeuMestreBR/lara-motor
+https://github.com/SeuMestreBR/lara-motor/releases/latest/download/lara-motor.zip
 ```
 
 ![Tela da Loja de plugins do Kore com o endereço colado no campo Instalar via repositório](imagens/loja.jpg)
@@ -69,7 +73,7 @@ Seda, Oceano, Brasa e Cristal.
 
 ## Atualizar e remover
 
-A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes. Para atualizar, **instale de novo pelo mesmo endereço**. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
+A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes. Para atualizar, **instale de novo pelo mesmo endereço, por cima**. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
 
 **Desativar ou remover:** Loja de plugins → **Plugins instalados**.
 
@@ -198,3 +202,15 @@ x-goog-api-key: SUA_CHAVE
 Em `INTEGRAR.md`: Electron, Android, iPhone, WebView2 (parte G), programa sem página web (parte H), erros comuns (parte I).
 
 **Não vem no motor:** memória entre conversas, chamar pelo nome com tudo fechado, avatar 3D.
+
+## Autoria e licença
+
+Lara, by **[SeuMestreBR](https://github.com/SeuMestreBR)**. Copyright (c) 2026.
+
+Pode usar, modificar, distribuir e até vender, **desde que mantenha o crédito**:
+
+- o arquivo [LICENSE](LICENSE) e o aviso no começo de cada arquivo continuam lá;
+- quem usa o programa consegue ver **"Lara, by SeuMestreBR"**, nos ajustes, no "Sobre", no rodapé ou na loja, com link quando der;
+- se você modificou, diga que modificou.
+
+Sem o crédito, não há permissão de uso. *Free to use, credit required: see [LICENSE](LICENSE).*

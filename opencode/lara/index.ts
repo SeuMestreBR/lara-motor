@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // LARA no OpenCode, parte de servidor. Aqui mora a conversa com o Google e tudo o que ela faz no OpenCode; a janela (init.js) empresta o microfone, a caixa de som e a tela.
 // Também serve uma página só deste computador (127.0.0.1), para os ajustes e para quem prefere conversar pelo navegador (pagina.html).
 // A chave do Google fica aqui: a página recebe só uma chave temporária. Precisa de lara.js e orbe.js nesta mesma pasta. Guia: INTEGRAR.md, parte F.

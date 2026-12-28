@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 /*
  * ORBE DA LARA — o visual do motor de voz. Um arquivo, sem dependências, sem imagens. Desenha na placa de vídeo (WebGL).
  *
@@ -69,7 +70,7 @@
     constructor(lugar, lara = null, opcoes = {}) {
       this.o = { tema: 'seda', tamanho: 220, cores: null, rotulo: 'Falar com a Lara', clicar: true, ...opcoes };
       const casa = typeof lugar === 'string' ? document.querySelector(lugar) : lugar; if (!casa) throw new Error(`Orbe: não achei o lugar "${lugar}" na página.`);
-      const b = this.botao = document.createElement('button'), t = `${this.o.tamanho}px`; b.type = 'button'; b.className = 'lara-orbe';
+      const b = this.botao = document.createElement('button'), t = `${this.o.tamanho}px`; b.type = 'button'; b.className = 'lara-orbe'; b.title = 'Lara, by SeuMestreBR';
       Object.assign(b.style, { width: t, height: t, maxWidth: '100%', aspectRatio: '1', padding: '0', border: '0', margin: '0', background: 'none', borderRadius: '50%', cursor: this.o.clicar ? 'pointer' : 'default', display: 'inline-block', position: 'relative', WebkitTapHighlightColor: 'transparent' });
       b.onclick = () => { if (this.o.clicar && this.lara) this.lara.estado === 'parada' ? this.lara.abrir() : this.lara.fechar(); }; casa.append(b);
       this.peso = { ouve: 0, fala: 0, pensa: 0, liga: 0, erro: 0, vivo: 0 }; this.nivel = 0; this.tempo = Math.random() * 40; this.demo = null; this.calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

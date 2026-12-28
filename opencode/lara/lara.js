@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 /*
  * LARA — motor de voz. Um arquivo, sem dependências. Roda em qualquer tela com navegador: site, sistema, Electron, WebView do Android/iPhone/Windows.
  *

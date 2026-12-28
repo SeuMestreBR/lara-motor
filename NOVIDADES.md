@@ -2,6 +2,12 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.2 — 28/12/2026
+
+- Autoria: **by SeuMestreBR** na loja, nos ajustes, no orbe e no começo de cada arquivo.
+- **Licença:** uso livre, com crédito obrigatório a SeuMestreBR (arquivo `LICENSE`).
+- **Endereço de instalação novo**, que permite contar os downloads: `https://github.com/SeuMestreBR/lara-motor/releases/latest/download/lara-motor.zip`. O antigo continua funcionando. A chave e os ajustes continuam.
+
 ## 1.1.1 — 28/12/2026
 
 - **Sessão nova:** ao abrir uma sessão nova, a Lara larga a anterior na hora e passa a acompanhar a nova, mesmo ainda vazia. O próximo pedido vai para ela, com o projeto e o modelo escolhidos na tela. Antes, o pedido ia para a sessão anterior.

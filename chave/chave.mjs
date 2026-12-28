@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // Chave TEMPORÁRIA para a página (Node). A verdadeira fica só no servidor, em GEMINI_API_KEY.
 //   app.post('/lara-chave', exigirLogin, async (req, res) => res.json({ chave: await chaveTemporaria() }));
 export async function chaveTemporaria(chave = process.env.GEMINI_API_KEY, google = process.env.LARA_TESTE || 'https://generativelanguage.googleapis.com') {

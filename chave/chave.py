@@ -1,3 +1,4 @@
+# Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE
 """Chave TEMPORÁRIA para a página (Python). A verdadeira fica só no servidor, em GEMINI_API_KEY.
 
 Flask:   @app.post("/lara-chave")

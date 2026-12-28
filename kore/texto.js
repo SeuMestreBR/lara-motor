@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // TEXTO: o que a Lara escreve. Ditado (a fala vira texto na caixa do Kore), transcrição guardada e aviso de versão nova. Usado por janela.js.
 (() => {
   'use strict';

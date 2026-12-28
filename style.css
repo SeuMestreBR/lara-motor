@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 /* Lara no KORE. Tudo começa com lara-k para não mexer em nada da janela. */
 .lara-k { position: fixed; z-index: 2147483000; display: grid; justify-items: center; pointer-events: none; user-select: none; }
 .lara-k .lara-orbe { pointer-events: auto; touch-action: none; }
@@ -45,3 +46,4 @@
 .lara-k-papel [hidden] { display: none !important; }
 .lara-k-nivel { height: 10px; border-radius: 5px; background: #45456e66; overflow: hidden; }
 .lara-k-nivel i { display: block; width: 0; height: 100%; border-radius: 5px; background: #35d6a4; transition: width .08s linear; }
+.lara-k-autor { margin: 0; text-align: center; opacity: .8; }

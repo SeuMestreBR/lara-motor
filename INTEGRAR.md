@@ -1,5 +1,9 @@
 # Integrar a Lara: passo a passo para a IA ou o programador
 
+Lara, by [SeuMestreBR](https://github.com/SeuMestreBR/lara-motor). A licença (`LICENSE`) é de uso livre com **crédito obrigatório**: mantenha o arquivo `LICENSE` e o aviso no começo de cada arquivo, e deixe **"Lara, by SeuMestreBR"** visível para quem usa o sistema (ajustes, "Sobre" ou rodapé), com link para https://github.com/SeuMestreBR/lara-motor.
+
+**Conferência:** o crédito aparece numa tela que a pessoa usa? O `LICENSE` foi junto?
+
 Você recebeu o código-fonte de um motor de voz em tempo real com visual. Siga na ordem. Cada passo termina com uma conferência de **sim ou não**: só avance com "sim".
 
 **O que você tem**

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE -->
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lara no OpenCode</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 16px;font:16px/1.5 system-ui,sans-serif;color:#eceaf8;background:radial-gradient(circle at 50% 22%,#191633,#0a0a14 62%)}
@@ -16,6 +17,7 @@ form{display:grid;gap:10px;width:min(440px,100%);background:#14142a;border:1px s
 <div id="estado" role="status"></div>
 <div class="linha" id="temas"></div><div class="linha"><button class="b" id="solta" hidden>⧉ Deixar por cima de tudo</button><button class="b" id="mudo" aria-pressed="false" hidden>🎙 Desligar microfone</button><button class="b" id="ajustar">⚙ Ajustes</button></div>
 <div id="legenda" aria-live="polite"></div>
+<p style="margin:auto 0 0;font-size:13px;opacity:.75">Lara, by <a style="color:inherit" href="https://github.com/SeuMestreBR/lara-motor" target="_blank" rel="noreferrer">SeuMestreBR</a></p>
 <script src="lara.js"></script><script src="orbe.js"></script><script src="conversa.js"></script>
 <script>
 const $ = (id) => document.getElementById(id), guardado = (v) => { try { if (v) sessionStorage.setItem('lara', v); return sessionStorage.getItem('lara') || ''; } catch { return v; } };

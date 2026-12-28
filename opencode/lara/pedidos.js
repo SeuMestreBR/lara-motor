@@ -1,3 +1,4 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // PEDIDOS: como cada pedido da Lara vira ação no OpenCode. Usado pelo plugin do OpenCode (index.ts) e pelo do KORE (kore/janela.js).
 (() => {
   'use strict';

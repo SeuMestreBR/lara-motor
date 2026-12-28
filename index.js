@@ -1,4 +1,6 @@
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // Lara no KORE. Arquivo montado: o código aberto está em lara.js, orbe.js, opencode/lara/ (conversa.js e pedidos.js) e kore/ (texto.js e janela.js).
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 /*
  * LARA — motor de voz. Um arquivo, sem dependências. Roda em qualquer tela com navegador: site, sistema, Electron, WebView do Android/iPhone/Windows.
  *
@@ -311,6 +313,7 @@
   if (typeof module === 'object' && module.exports) module.exports = Lara;
   if (typeof window === 'object') window.Lara = Lara;
 })();
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 /*
  * ORBE DA LARA — o visual do motor de voz. Um arquivo, sem dependências, sem imagens. Desenha na placa de vídeo (WebGL).
  *
@@ -382,7 +385,7 @@
     constructor(lugar, lara = null, opcoes = {}) {
       this.o = { tema: 'seda', tamanho: 220, cores: null, rotulo: 'Falar com a Lara', clicar: true, ...opcoes };
       const casa = typeof lugar === 'string' ? document.querySelector(lugar) : lugar; if (!casa) throw new Error(`Orbe: não achei o lugar "${lugar}" na página.`);
-      const b = this.botao = document.createElement('button'), t = `${this.o.tamanho}px`; b.type = 'button'; b.className = 'lara-orbe';
+      const b = this.botao = document.createElement('button'), t = `${this.o.tamanho}px`; b.type = 'button'; b.className = 'lara-orbe'; b.title = 'Lara, by SeuMestreBR';
       Object.assign(b.style, { width: t, height: t, maxWidth: '100%', aspectRatio: '1', padding: '0', border: '0', margin: '0', background: 'none', borderRadius: '50%', cursor: this.o.clicar ? 'pointer' : 'default', display: 'inline-block', position: 'relative', WebkitTapHighlightColor: 'transparent' });
       b.onclick = () => { if (this.o.clicar && this.lara) this.lara.estado === 'parada' ? this.lara.abrir() : this.lara.fechar(); }; casa.append(b);
       this.peso = { ouve: 0, fala: 0, pensa: 0, liga: 0, erro: 0, vivo: 0 }; this.nivel = 0; this.tempo = Math.random() * 40; this.demo = null; this.calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -460,6 +463,7 @@
   if (typeof module === 'object' && module.exports) module.exports = LaraOrbe;
   if (typeof window === 'object') window.LaraOrbe = LaraOrbe;
 })();
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // CONVERSA: o que a Lara sabe e faz dentro do Kore. Usado pelos dois jeitos de falar com ela: direto no Kore (index.ts) e pelo navegador (pagina.html).
 // Aqui não há chave, som nem tela: só as ações, o que ela conta sozinha e em qual conversa está trabalhando.
 (() => {
@@ -533,6 +537,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
   if (typeof module === 'object' && module.exports) module.exports = montarConversa;
   if (typeof window === 'object') window.montarConversa = montarConversa;
 })();
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // PEDIDOS: como cada pedido da Lara vira ação no Kore. Usado pelo plugin do Kore (index.ts) e pelo do KORE (kore/janela.js).
 (() => {
   'use strict';
@@ -600,6 +605,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
   if (typeof module === 'object' && module.exports) module.exports = tudo;
   if (typeof window === 'object') window.laraPedidos = tudo;
 })();
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // TEXTO: o que a Lara escreve. Ditado (a fala vira texto na caixa do Kore), transcrição guardada e aviso de versão nova. Usado por janela.js.
 (() => {
   'use strict';
@@ -672,12 +678,13 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
   };
   window.laraTexto = { microfones, microfoneCerto, medir, gravar, transcrever, caixaDoChat, escrever, lerTudo, anotar, emTexto, data, copiar, salvar, maior, versaoNova };
 })();
+/*! Lara · by SeuMestreBR · https://github.com/SeuMestreBR/lara-motor · Uso livre, com crédito obrigatório: veja LICENSE */
 // JANELA: a Lara dentro do Kore. O index.js instalado é a soma de lara.js + orbe.js + conversa.js + pedidos.js + texto.js + este arquivo (monte com ./pacote.sh).
 // O Kore entrega ao plugin: fetch, localStorage e kore. A Lara fala com o chat pelas mesmas rotas que a janela usa (/api/session…).
 (() => {
   'use strict';
   const { Lara, LaraOrbe, montarConversa, laraPedidos } = window, { PEDIDOS } = laraPedidos, T = window.laraTexto;
-  const VERSAO = '1.1.1', REPO = 'https://github.com/SeuMestreBR/lara-motor'; // ./pacote.sh põe aqui o que está no kore.json
+  const VERSAO = '1.1.2', REPO = 'https://github.com/SeuMestreBR/lara-motor', ENDERECO = `${REPO}/releases/latest/download/lara-motor.zip`; // ./pacote.sh põe aqui o que está no kore.json
   window.laraNoKore?.sair(); // versão nova por cima da antiga: a antiga desliga
   const GOOGLE = 'https://generativelanguage.googleapis.com';
   const TAMANHOS = { pequeno: 100, medio: 140, grande: 200 };
@@ -839,7 +846,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
   const botao = (icone, titulo, onclick) => { const b = novo('button', { type: 'button', title: titulo, 'aria-label': titulo, onclick }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[icone]}</svg>`; return b; };
   const bMudo = botao('mic', 'Desligar o microfone', () => { c?.lara.silenciar(); desenhar(); }), bMais = botao('mais', 'Ajustes da Lara', abrirAjustes), bFim = botao('fim', 'Encerrar a conversa', () => (ditado || sobrou ? largarDitado() : encerrar())), bDitar = botao('lapis', 'Ditar', ditar), bPapel = botao('papel', 'Transcrição', abrirPapel);
   botoes.append(bMudo, bDitar, bPapel, bMais, bFim); caixa.append(fala); document.body.append(caixa);
-  const orbe = new LaraOrbe(caixa, null, { tema: ler('tema') || 'seda', tamanho: TAMANHOS[ler('tamanho')] || TAMANHOS.medio, clicar: false }); caixa.append(botoes); orbe.botao.style.cursor = 'pointer'; orbe.botao.title = 'Clique para conversar. Arraste para mudar de lugar';
+  const orbe = new LaraOrbe(caixa, null, { tema: ler('tema') || 'seda', tamanho: TAMANHOS[ler('tamanho')] || TAMANHOS.medio, clicar: false }); caixa.append(botoes); orbe.botao.style.cursor = 'pointer'; orbe.botao.title = 'Lara, by SeuMestreBR. Clique para conversar. Arraste para mudar de lugar';
   let some; const falar = (t = '', ms = 0) => { clearTimeout(some); fala.textContent = t; fala.hidden = !t; if (ms) some = setTimeout(() => falar(), ms); };
   const nomear = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
   const desenhar = () => { const on = ativa(), mudo = on && c.lara.mudo, dita = !!(ditado || sobrou); bMudo.hidden = !on || dita; bFim.hidden = !on && !dita; nomear(bFim, dita ? 'Descartar o ditado' : 'Encerrar a conversa');
@@ -877,7 +884,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     tamanho.onchange = () => crescer(tamanho.value);
     const marca = (k, nome, dica, depois = desenhar) => { const i = novo('input', { type: 'checkbox', checked: ligado(k), onchange: () => { por(k, i.checked ? 'sim' : 'nao'); depois(); } }); return novo('label', { className: 'lara-k-marca' }, i, novo('span', {}, nome, novo('small', { textContent: dica }))); };
     const ditados = lista([['exato', 'Ligado: palavra por palavra'], ['arrumado', 'Ligado: arruma o texto (tira repetição e "é…")'], ['nao', 'Desligado']], ler('ditado') || 'exato'); ditados.onchange = () => { if (ditado || sobrou) largarDitado(); por('ditado', ditados.value); desenhar(); };
-    const passos = novo('small'), copia = novo('button', { type: 'button', textContent: 'Copiar o endereço', onclick: async () => { copia.textContent = await T.copiar(REPO) ? 'Copiado' : REPO; } }), procura = novo('button', { type: 'button', textContent: 'Procurar versão nova', onclick: async () => { procura.disabled = true; passos.textContent = 'Procurando…'; try { await procurarVersao(); dizerVersao('Você já tem a última versão.'); } catch { passos.textContent = 'Não consegui olhar agora. Confira a internet e tente de novo.'; } finally { procura.disabled = false; } } });
+    const passos = novo('small'), copia = novo('button', { type: 'button', textContent: 'Copiar o endereço', onclick: async () => { copia.textContent = await T.copiar(ENDERECO) ? 'Copiado' : ENDERECO; } }), procura = novo('button', { type: 'button', textContent: 'Procurar versão nova', onclick: async () => { procura.disabled = true; passos.textContent = 'Procurando…'; try { await procurarVersao(); dizerVersao('Você já tem a última versão.'); } catch { passos.textContent = 'Não consegui olhar agora. Confira a internet e tente de novo.'; } finally { procura.disabled = false; } } });
     const dizerVersao = (senao) => { copia.hidden = !nova; passos.textContent = nova ? `Saiu a versão ${nova}. Copie o endereço, clique em "+ Loja", cole em "Instalar via repositório" e clique em Instalar. Sua chave, seus ajustes e as transcrições continuam.` : senao; };
     const versao = novo('fieldset', {}, novo('legend', { textContent: `Versão ${VERSAO}` }), passos, novo('div', { className: 'lara-k-linha' }, copia, procura, novo('a', { href: `${REPO}/blob/main/NOVIDADES.md`, target: '_blank', rel: 'noreferrer', textContent: 'O que mudou' })), marca('avisar', 'Avisar quando sair versão nova', 'Olha o GitHub até duas vezes por dia. Nunca instala sozinha.')); dizerVersao('');
     const textos = novo('fieldset', {}, novo('legend', { textContent: 'Texto' }), marca('legenda', 'Legenda em cima do orbe', 'O que você e ela falam, na hora.', () => falar()), marca('transcrever', 'Guardar a transcrição das conversas', 'Vale a partir de agora e fica só neste computador. Aparece um botão embaixo do orbe para ler, copiar, salvar ou apagar.', () => { if (!ligado('transcrever')) fecharPapel(); desenhar(); }), linha('Ditado: sua fala vira texto na caixa do Kore', ditados), novo('small', { textContent: 'Estas opções valem na hora. O áudio do ditado vai para o Google, na sua chave.' }));
@@ -896,7 +903,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     const somDele = novo('fieldset', {}, novo('legend', { textContent: 'Microfone' }), linha('Qual usar', mic), nivel, dica, novo('div', { className: 'lara-k-linha' }, testar));
     const guardar = novo('button', { type: 'submit', className: 'lara-k-forte', textContent: 'Guardar' });
     const f = novo('form', { className: 'lara-k-ajustes' }, linha('Chave do Gemini', chave), novo('small', {}, 'Crie em ', novo('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noreferrer', textContent: 'aistudio.google.com' }), '. Ela fica guardada só neste computador, junto dos dados do Kore. Quem cobra pela conversa é o Google.'),
-      lModelo, linha('Voz', voz), linha('Enquanto o Kore trabalha', narrar), linha('Tamanho do orbe', tamanho), novo('label', {}, 'Visual'), temas, novo('div', { className: 'lara-k-linha' }, guardar, ver, apagar), aviso, somDele, textos, versao);
+      lModelo, linha('Voz', voz), linha('Enquanto o Kore trabalha', narrar), linha('Tamanho do orbe', tamanho), novo('label', {}, 'Visual'), temas, novo('div', { className: 'lara-k-linha' }, guardar, ver, apagar), aviso, somDele, textos, versao, novo('p', { className: 'lara-k-autor' }, 'Lara, by ', novo('a', { href: REPO, target: '_blank', rel: 'noreferrer', textContent: 'SeuMestreBR' })));
     f.onsubmit = async (e) => {
       e.preventDefault(); const k = chave.value.trim(), nova = !!k; guardar.disabled = true; aviso.textContent = 'Conferindo…';
       try {
@@ -907,7 +914,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     encher([]); arruma(); lugarDele.append(f); if (!ler('chave')) { aviso.textContent = 'Cole a chave do Gemini e clique em Guardar.'; chave.focus(); } if (ler('chave')) modelos(ler('chave')).then(encher).catch((e) => { aviso.textContent = e.message; });
     painel = { narrar: (v) => { if (v) narrar.value = v; }, escondida: arruma }; return () => { painel = null; pararTeste(); f.remove(); };
   };
-  kore.registerPanel({ id: 'lara', title: 'Lara', subtitle: 'Assistente de voz que comanda o chat', badge: 'voz', render: ajustes });
+  kore.registerPanel({ id: 'lara', title: 'Lara', subtitle: 'Assistente de voz que comanda o chat · by SeuMestreBR', badge: 'voz', render: ajustes });
 
   // ---- desativada ou removida na Central: some da janela na hora ----
   const sair = () => { if (saiu) return; saiu = true; ditado?.cancelar?.(); ditado = null; fecharPapel(); clearInterval(relogioVersao); encerrar(); vigia.disconnect(); olho.disconnect(); batida?.terminate(); clearInterval(solto); clearTimeout(some); removeEventListener('resize', situar); orbe.destruir(); caixa.remove(); if (window.laraNoKore?.sair === sair) delete window.laraNoKore; };
