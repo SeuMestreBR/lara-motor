@@ -46,6 +46,12 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 - *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
 - *"Primeiro só planeja"* · *"Pode executar"*
 
+**Pode interromper.** Fale por cima dela, com voz normal: ela para e escuta. Enquanto você fala, o andamento do Kore espera; ela atende primeiro o que você pediu e depois conta as novidades, já com as mais recentes.
+
+**Do seu jeito.** Nos ajustes, em **Como ela deve se comportar**, escreva as suas regras: tom de voz, como tratar você, o que fazer e o que evitar. Valem na hora e ficam guardadas.
+
+**Modo de espera.** Diga *"pode entrar em modo de espera"*: ela confirma e desliga o microfone, como no clique no orbe. O Kore continua trabalhando, mas em espera ela não ouve nem avisa. Para voltar, clique no orbe.
+
 Quando o Kore faz uma pergunta, ela lê para você e leva a sua resposta. **Pedido de permissão ela não aprova**: isso continua sendo você, na tela.
 
 Clicar no orbe enquanto ela fala faz ela calar; em silêncio, encerra a conversa. Arraste para mudar de lugar. Embaixo do orbe: microfone, ditado, transcrição (se ligada), ajustes e encerrar.
@@ -177,7 +183,10 @@ As ações usam o login que a pessoa já tem na página. **Quem decide o que ela
 - `lara.abrir()` (dentro de um clique), `lara.fechar()`, `lara.silenciar()`, `lara.calar()` (corta a fala agora; `calar(true)` também descarta o resto da resposta)
 - `lara.ouvir(pcm, { inicio, fim })` — só com a opção `som`: entrega a fala da pessoa (`Int16Array`, 16 kHz, mono) e diz onde ela começa e termina; quando o som dela acabar de tocar, chame `lara.situar()`
 - `lara.texto('…')` escreve em vez de falar · `lara.informar('abriu o pedido 9')` ela fica sabendo sem responder · `lara.contar('o relatório ficou pronto')` ela avisa em voz alta
+- `contar` e `informar` esperam a vez: nada sai enquanto a pessoa fala, espera resposta ou ela mesma fala. `contar` devolve uma promessa: `true` quando a novidade saiu, `false` se perdeu o sentido. O texto pode ser uma função, chamada só na hora de contar (vazio = não conta mais).
+- `lara.contar(texto, { chave: 'pedido-9' })` troca a novidade guardada com a mesma chave pela mais nova; `passageira: true` é a que não precisa voltar se a pessoa interromper · `lara.esquecer('pedido-9')` tira da espera · `lara.segurar(true)` guarda tudo até `lara.segurar(false)`
 - `lara.estado`: `parada`, `conectando`, `ouvindo`, `pensando`, `falando` · `lara.nivelMic` e `lara.nivelVoz` de 0 a 1 (para animar) · `lara.conversa` (tudo o que foi dito)
+- A pessoa pode falar por cima dela: ela abaixa a voz na hora, para em cerca de meio segundo e avisa com o evento `interrompida`. A novidade que ela não terminou de contar volta depois, uma vez.
 - `lara.em('estado' | 'ouvido' | 'falado' | 'turno' | 'interrompida' | 'acao' | 'fim', (dado) => …)`
 
 ## Proteger a chave

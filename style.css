@@ -14,10 +14,11 @@
 .lara-k[data-alto] .lara-k-fala { bottom: auto; top: calc(100% + 8px); }
 .lara-k-ajustes { display: grid; gap: 14px; max-width: 460px; margin: 0 auto; padding: 8px 4px 20px; font-size: 14px; line-height: 1.5; color: inherit; }
 .lara-k-ajustes label { display: grid; gap: 5px; }
+.lara-k-ajustes textarea { resize: vertical; min-height: 88px; }
 .lara-k-ajustes small { opacity: .7; }
 .lara-k-ajustes small:empty { display: none; }
 .lara-k-ajustes a { color: inherit; text-decoration: underline; }
-.lara-k-ajustes input, .lara-k-ajustes select { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 11px; border-radius: 10px; border: 1px solid #45456e; background: #0c0c18; color: #eceaf8; }
+.lara-k-ajustes input, .lara-k-ajustes select, .lara-k-ajustes textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 11px; border-radius: 10px; border: 1px solid #45456e; background: #0c0c18; color: #eceaf8; }
 .lara-k-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .lara-k-ajustes button { font: inherit; padding: 7px 15px; border-radius: 999px; border: 1px solid #45456e; background: #1a1a30; color: #eceaf8; cursor: pointer; }
 .lara-k-ajustes button:hover, .lara-k-ajustes button[aria-pressed=true] { border-color: #8f7bff; background: #29234f; }

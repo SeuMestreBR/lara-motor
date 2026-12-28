@@ -2,6 +2,16 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.4 — 28/12/2026
+
+- **Pode interromper:** fale por cima dela, com voz normal. Ela abaixa a voz, para e escuta o pedido novo.
+- **Você tem prioridade:** o andamento do Kore não corta mais a sua fala. Ela atende primeiro o que você pediu e depois conta o que ficou esperando, já com as novidades mais recentes.
+- **Regras de comportamento:** nos ajustes, escreva como ela deve ser: tom, manias, o que fazer e o que evitar. Vale na hora.
+- **Modo de espera por voz:** diga *"pode entrar em modo de espera"*. Ela confirma e desliga o microfone, igual ao clique no orbe. Para voltar, clique no orbe.
+- Teclado, barulho da sala e música de fundo não prendem mais os avisos dela.
+- Ela atende pelo nome: "Lara" no começo da frase é só para chamar, não entra no pedido.
+- **★ Dar estrela** nos ajustes abre o repositório no GitHub.
+
 ## 1.1.3 — 28/12/2026
 
 - **Sessão nova já com o pedido:** diga *"abre uma sessão nova e cria a página de contato"*. Abrir e mandar agora são um passo só. A sessão anterior continua trabalhando, e a Lara avisa quando ela terminar.
