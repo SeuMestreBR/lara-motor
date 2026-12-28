@@ -2,6 +2,13 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.5 — 28/12/2026
+
+- **Ela confere a própria versão:** pergunte *"você está atualizada?"* e ela olha no GitHub na hora, em vez de responder de cabeça. Sem internet, diz que não deu para conferir.
+- **"Atualiza" sem desculpa:** ela não responde mais que não tem permissão. Abre a loja preenchida, e o seu clique em **Verifiquei, instalar** continua sendo o único que instala.
+- **Serviço do Kore parado:** a loja só instala com ele ligado. Agora ela liga o serviço, espera e, se não der, conta o motivo certo.
+- A versão nova aparece em cerca de 1 minuto depois de publicada; antes demorava até 5.
+
 ## 1.1.4 — 28/12/2026
 
 - **Pode interromper:** fale por cima dela, com voz normal. Ela abaixa a voz, para e escuta o pedido novo.

@@ -66,8 +66,10 @@
   const maior = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   /** Olha o kore.json do repositório. Devolve a versão nova, ou '' se já é a última. Só avisa: quem instala é a pessoa, na Loja do Kore. */
   const versaoNova = async (repo, atual) => {
-    const r = await fetch(`${repo.replace('github.com', 'raw.githubusercontent.com')}/main/kore.json`, { cache: 'no-store', signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('sem resposta');
-    const v = String((await r.json()).version); if (!/^\d+\.\d+\.\d+$/.test(v)) throw new Error('versão estranha'); return maior(v, atual) ? v : '';
+    // dois endereços: a Release sabe da versão nova em 1 minuto, mas tem limite por hora; o arquivo não tem limite, mas atrasa até 5 minutos
+    const ver = async (url, qual) => { const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('sem resposta'); const v = String(qual(await r.json())); if (!/^\d+\.\d+\.\d+$/.test(v)) throw new Error('versão estranha'); return v; };
+    const vs = (await Promise.allSettled([ver(`${repo.replace('github.com', 'api.github.com/repos')}/releases/latest`, (x) => String(x.tag_name).replace(/^v/, '')), ver(`${repo.replace('github.com', 'raw.githubusercontent.com')}/main/kore.json`, (x) => x.version)])).filter((x) => x.value).map((x) => x.value);
+    if (!vs.length) throw new Error('sem resposta'); const v = vs.reduce((a, b) => (maior(b, a) ? b : a)); return maior(v, atual) ? v : '';
   };
   window.laraTexto = { microfones, microfoneCerto, medir, gravar, transcrever, caixaDoChat, escrever, lerTudo, anotar, emTexto, data, copiar, salvar, maior, versaoNova };
 })();

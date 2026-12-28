@@ -110,7 +110,11 @@
       c = montarConversa({
         opcoes: { microfoneId }, Lara, pedir, mostrar: levar, espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])),
         inicio: { conversa: x.id, pasta: x.location.directory, titulo: x.title, opcoes: { voz: ler('voz'), modelo: ler('modelo'), narrar: ler('narrar'), nome: ler('nome'), regras: ler('regras') } },
-        acoes: { atualizar_lara: { descricao: 'Atualiza você mesma, a Lara, quando a pessoa pedir: abre a loja do Kore com a versão nova pronta. Quem confirma é a pessoa, na tela.', executar: async () => { if (!nova) await procurarVersao(); return nova ? { aviso: await atualizar() } : { aviso: `Você já está na última versão, a ${VERSAO}.` }; } } },
+        sobre: `Sobre a sua própria versão: a instalada é a ${VERSAO}, e você não sabe de cabeça se é a última. "Você está atualizada?", "tem versão nova?": use conferir_versao antes de responder. "Atualiza", "se atualiza", "atualiza a Lara": use atualizar_lara na hora, nunca enviar_pedido. Você tem permissão para isso e consegue: a loja abre preenchida e a pessoa só dá o último clique. Nunca diga que não tem permissão para se atualizar.`,
+        acoes: {
+          conferir_versao: { descricao: 'Olha agora no GitHub se existe versão nova de você mesma, a Lara. Não instala nada.', executar: async () => { if (!await conferir()) return { erro: SEM_REDE }; if (nova) por('contou', nova); return nova ? { instalada: VERSAO, nova, aviso: 'Existe versão nova. Pergunte se a pessoa quer atualizar agora.' } : { instalada: VERSAO, aviso: 'É a última versão.' }; } },
+          atualizar_lara: { descricao: 'Atualiza você mesma, a Lara, quando a pessoa pedir: abre a loja do Kore com a versão nova pronta, para a pessoa dar o último clique.', executar: async () => { const olhou = await conferir(); if (nova) por('contou', nova); return nova ? { aviso: await atualizar() } : olhou ? { aviso: `Conferido agora: a instalada, ${VERSAO}, é a última versão.` } : { erro: SEM_REDE }; } },
+        },
       });
       const { lara } = c; orbe.ligar(lara); if (!vazia) levar(x.id);
       lara.em('estado', (e) => { caixa.toggleAttribute('data-ativa', e !== 'parada'); desenhar(); if (e === 'conectando') falar('Conectando…'); else if (e === 'ouvindo' && fala.textContent === 'Conectando…') falar('Pode falar', 3000); });
@@ -159,6 +163,7 @@
 
   // ---- versão nova no repositório ----
   let nova = ''; const procurarVersao = async () => { nova = await T.versaoNova(REPO, VERSAO); por('olhou', String(Date.now())); por('nova', nova); desenhar(); return nova; };
+  const SEM_REDE = 'Não consegui olhar no GitHub agora. Não diga que está atualizada: diga que não deu para conferir e que pode tentar de novo daqui a pouco.', conferir = () => procurarVersao().then(() => true, () => false);
   /** Fala da versão nova uma vez, só se já houver conversa: nunca liga o microfone sozinha. */
   let contando = false; const contarVersao = async () => {
     if (contando || !nova || !ligado('avisar') || !ligado('avisarVoz') || ler('contou') === nova || !ativa()) return; contando = true; const { lara } = c, v = nova;
@@ -173,9 +178,11 @@
     if (!campoDe()) { const a = document.createElement('a'); a.href = '/settings?tab=plugins'; document.body.append(a); a.click(); a.remove(); } // o "+ Loja" da Central não chega à loja no Kore 1.0.23
     const campo = await ate(campoDe, 8000); if (!campo) return naMao();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, ENDERECO); campo.dispatchEvent(new Event('input', { bubbles: true }));
-    const instalar = await ate(() => { for (let e = campo.parentElement, n = 0; e && n < 6; e = e.parentElement, n++) { const b = botaoDe('Instalar', e); if (b) return b; } return null; }, 8000); if (!instalar) return naMao();
+    // com o serviço do Kore parado ou ainda ligando, "Instalar" fica apagado: liga pelo botão da própria loja e espera
+    let pediu = Date.now() - 1500; const instalar = await ate(() => { for (let e = campo.parentElement, n = 0; e && n < 6; e = e.parentElement, n++) { const b = botaoDe('Instalar', e); if (b) return b; } const liga = botaoDe('Conectar serviço'); if (liga && Date.now() - pediu > 3000) { pediu = Date.now(); falar('Ligando o serviço do Kore…', 9000); liga.click(); } return null; }, 18000);
+    if (!instalar) { const t = 'A loja está aberta e o endereço já está no campo, mas o serviço do Kore não respondeu, e sem ele nada instala. Clique em "Conectar serviço" e depois em "Instalar". Se não ligar, feche e abra o Kore.'; falar(t, 30000); return t; }
     instalar.click(); if (!await ate(() => botaoDe(CONFIRMA), 5000)) return naMao();
-    falar(`Falta um clique seu: "${CONFIRMA}".`, 20000); return `A loja está aberta com a versão ${nova} pronta. Diga para a pessoa clicar em "${CONFIRMA}". Quando ela clicar, a versão nova entra e esta conversa termina; depois é só clicar no orbe de novo. Você não pode clicar por ela.`;
+    falar(`Falta um clique seu: "${CONFIRMA}".`, 20000); return `A loja está aberta com a versão ${nova} pronta. Diga para a pessoa clicar em "${CONFIRMA}". Quando ela clicar, a versão nova entra e esta conversa termina; depois é só clicar no orbe de novo.`;
   };
 
   // ---- o orbe por cima da janela ----

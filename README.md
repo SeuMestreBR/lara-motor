@@ -80,7 +80,7 @@ Seda, Oceano, Brasa e Cristal.
 
 ## Atualizar e remover
 
-A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes e avisa por voz, uma vez, quando vocês estiverem conversando (dá para desligar). Diga *"atualiza"* ou clique em **Atualizar agora** nos ajustes: ela abre a loja com o endereço preenchido, e você clica em **Verifiquei, instalar**. Também dá para instalar de novo, por cima, pelo mesmo endereço. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
+A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes e avisa por voz, uma vez, quando vocês estiverem conversando (dá para desligar). Diga *"atualiza"* ou clique em **Atualizar agora** nos ajustes: ela abre a loja com o endereço preenchido, e você clica em **Verifiquei, instalar**. Pergunte *"você está atualizada?"* e ela confere na hora. Se o serviço do Kore estiver parado, ela tenta ligar; se não der, clique em **Conectar serviço** na própria loja. Também dá para instalar de novo, por cima, pelo mesmo endereço. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
 
 **Desativar ou remover:** Loja de plugins → **Plugins instalados**.
 
