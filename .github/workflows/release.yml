@@ -1,0 +1,21 @@
+# A cada marca de versão (v1.2.3), põe o lara-motor.zip em Releases: é o arquivo que o Kore instala, e o GitHub conta os downloads dele.
+name: Publicar versão
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Conferir se a marca é a mesma versão do kore.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version kore.json)"
+      - name: Montar e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=lara-motor/ -o lara-motor.zip HEAD
+          awk -v v="## ${GITHUB_REF_NAME#v} " 'index($0, "## ") == 1 { dentro = index($0, v) == 1; next } dentro' NOVIDADES.md > notas.md
+          gh release create "$GITHUB_REF_NAME" lara-motor.zip --title "Lara ${GITHUB_REF_NAME#v}" --notes-file notas.md
