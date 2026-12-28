@@ -13,9 +13,10 @@
     const comecou = (desde) => Object.assign(olhar(), { trabalhando: true, desde, narrou: 0, contados: 0 });
     /** Passa a trabalhar em outra conversa. A anterior continua sendo olhada até terminar. */
     const trocar = (c, daTela = false) => {
-      if (c.conversa === eu.conversa) return;
-      const outra = c.pasta && c.pasta !== eu.pasta; Object.assign(eu, { conversa: c.conversa, titulo: c.titulo, pasta: c.pasta || eu.pasta }); aoTrocar(eu);
-      if (daTela) lara.informar(`A pessoa abriu na tela a conversa "${eu.titulo}"${outra ? `, da pasta ${c.pasta}` : ''}. Os próximos pedidos vão para ela.`); else mostrar(eu.conversa, eu.pasta);
+      if (c.conversa === eu.conversa && !eu.vazia) return; // vazia: a tela está numa conversa nova, sem nada
+      const outra = c.pasta && c.pasta !== eu.pasta; Object.assign(eu, { vazia: false, conversa: c.conversa, titulo: c.titulo, pasta: c.pasta || eu.pasta }); aoTrocar(eu);
+      if (daTela === 'calada') return; // quem chamou já sabe
+      if (daTela) lara.informar(`A pessoa abriu na tela a conversa "${eu.titulo || 'nova, ainda sem título'}"${outra ? `, da pasta ${c.pasta}` : ''}. Os próximos pedidos vão para ela. Não conte mais os passos da anterior.`); else mostrar(eu.conversa, eu.pasta);
     };
     const narrar = async (modo) => { eu.narrar = modo; await pedir('guardar-ajustes', { narrar: modo }); };
 
@@ -44,19 +45,19 @@ Nunca diga que algo ficou pronto sem o OpenCode ter dito. Se ele estiver esperan
 
     /** Uma conversa olhada: conta sozinha o que mudou desde a última vez. */
     const conferir = async (id, v) => {
-      const s = await pedir('situacao', { conversa: id, pasta: v.pasta }), agora = Date.now(), daTela = id === eu.conversa, onde = daTela ? '' : ` na conversa "${s.titulo}"`;
+      const s = await pedir('situacao', { conversa: id, pasta: v.pasta }), agora = Date.now(), daTela = id === eu.conversa && !eu.vazia, onde = daTela ? '' : ` na conversa "${s.titulo}"`;
       const antes = { ...v }; Object.assign(v, { fim: s.fim, autorizacoes: s.autorizacoes, perguntas: s.perguntas.map((p) => p.id) });
-      if (daTela) eu.titulo = s.titulo;
+      if (id === eu.conversa) eu.titulo = s.titulo;
       if (antes.desde && antes.trabalhando && !s.trabalhando && s.fim < antes.desde) { if (agora - antes.desde > 20000) v.trabalhando = false; return; } // o pedido acabou de sair e ainda não começou
       v.trabalhando = s.trabalhando;
       if (s.trabalhando && !antes.trabalhando) Object.assign(v, { desde: agora, narrou: 0, contados: 0 }); // a pessoa mandou pelo teclado
       if (s.autorizacoes > (antes.autorizacoes || 0)) lara.contar(`O OpenCode está esperando uma autorização${onde}. Peça para a pessoa olhar a tela dele.`);
       const novas = s.perguntas.filter((p) => !antes.perguntas?.includes(p.id)); if (novas.length) lara.contar(`O OpenCode fez uma pergunta${onde} e está esperando. Leia para a pessoa, com as opções:\n${JSON.stringify(novas.map(({ id: _, ...p }) => p))}`);
-      if (antes.trabalhando && !s.trabalhando) { if (!daTela) olhando.delete(id); const r = await pedir('andamento', { conversa: id, pasta: v.pasta }).catch(() => null); if (r) lara.contar(`O OpenCode terminou${onde}. Conte em poucas palavras o resultado:\n${JSON.stringify(r)}`); return; }
+      if (antes.trabalhando && !s.trabalhando) { if (!daTela) olhando.delete(id); const r = await pedir('andamento', { conversa: id, pasta: v.pasta, sozinha: true }).catch(() => null); if (r) lara.contar(`O OpenCode terminou${onde}. Conte em poucas palavras o resultado:\n${JSON.stringify(r)}`); return; }
       if (!s.trabalhando) { if (!daTela) olhando.delete(id); return; }
-      if (eu.narrar !== 'passos' || s.autorizacoes || s.perguntas.length || lara.estado !== 'ouvindo' || lara.pessoaFala || agora - v.desde < PRIMEIRO || agora - v.narrou < ENTRE) return;
+      if (!daTela || eu.narrar !== 'passos' || s.autorizacoes || s.perguntas.length || lara.estado !== 'ouvindo' || lara.pessoaFala || agora - v.desde < PRIMEIRO || agora - v.narrou < ENTRE) return;
       const { passos } = await pedir('passos', { conversa: id, pasta: v.pasta }), feitos = passos.slice(v.contados); if (!feitos.length) return;
-      v.contados = passos.length; v.narrou = agora; lara.contar(`O OpenCode ainda está trabalhando${onde}. O que ele fez agora:\n${feitos.slice(-8).join('\n')}\nDiga em UMA frase curta e natural o que ele está fazendo. Não repita o que já contou, não faça pergunta e não diga que terminou.`);
+      v.contados = passos.length; v.narrou = agora; lara.contar(`O OpenCode ainda está trabalhando. O que ele fez agora:\n${feitos.slice(-8).join('\n')}\nDiga em UMA frase curta e natural o que ele está fazendo. Não repita o que já contou, não faça pergunta e não diga que terminou.`);
     };
     (async () => {
       for (;;) {

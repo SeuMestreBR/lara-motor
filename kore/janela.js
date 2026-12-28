@@ -53,7 +53,11 @@
 
   // ---- a conversa que está na tela ----
   let servidor = btoa('sidecar').replace(/=+$/, ''); // como o Kore chama o chat deste computador
-  const naTela = () => { const m = (document.querySelector('[data-titlebar-tab-link][aria-current="page"]')?.getAttribute('href') || '').match(/^\/server\/([^/]+)\/session\/([^/?#]+)/); if (m) servidor = m[1]; return m ? decodeURIComponent(m[2]) : ''; };
+  /** O id da conversa aberta; RASCUNHO, se é uma nova em que nada foi enviado ainda (o Kore só cria a conversa no primeiro pedido); '' em outras telas. */
+  const RASCUNHO = 'rascunho', naTela = () => {
+    const a = document.querySelector('[data-titlebar-tab-link][aria-current="page"], [data-titlebar-tab][data-active="true"] [data-titlebar-tab-link]'), onde = a?.getAttribute('href') || document.querySelector('[data-slot="navigation-row"][data-active="true"]')?.dataset.row || '';
+    const m = onde.match(/\/server\/([^/]+)\/session\/([^/?#]+)/); if (m) { servidor = m[1]; return decodeURIComponent(m[2]); } return /draft/.test(onde) ? RASCUNHO : '';
+  };
   const levar = (id) => {
     if (naTela() === id) return; const a = document.createElement('a'); a.href = `/server/${servidor}/session/${encodeURIComponent(id)}`; a.hidden = true;
     const segura = (e) => { if (e.target === a) e.preventDefault(); }; window.addEventListener('click', segura); document.body.append(a); a.click(); a.remove(); window.removeEventListener('click', segura); // se o Kore não tratar o link, a janela não sai do lugar
@@ -68,11 +72,25 @@
   const pedir = async (nome, b = {}) => {
     if (nome === 'chave') return { chave: ler('chave') };
     if (nome === 'guardar-ajustes') { if (b.narrar) por('narrar', b.narrar); painel?.narrar(b.narrar); return {}; }
+    if (naTela() === RASCUNHO && c) { if (nome === 'enviar') { if (seguindo) await new Promise((r) => esperas.push([Date.now() + 400, r])); seguindo = true; try { return await enviarNaNova(b.pedido); } finally { seguindo = false; } } /* seguindo: a troca de tela é minha, não da pessoa */ if (['andamento', 'modo', 'responder'].includes(nome) && b.conversa === c.eu.conversa && c.eu.vazia && !b.sozinha) throw new Error('A conversa aberta na tela é nova e está vazia. Mande o primeiro pedido com enviar_pedido, ou use abrir_conversa para voltar à anterior.'); }
     return PEDIDOS[nome](chat(b.pasta), b);
+  };
+  /** Conversa nova: o primeiro pedido vai pela caixa do Kore, como se a pessoa digitasse, para valer o projeto e o modelo escolhidos na tela. */
+  const enviarNaNova = async (pedido) => {
+    const texto = String(pedido || '').trim(), caixa = T.caixaDoChat(); if (!texto) throw new Error('O pedido veio vazio.');
+    if (!caixa) throw new Error('A conversa nova ainda está abrindo. Tente de novo.'); if (caixa.innerText.trim()) throw new Error('A pessoa já tem um texto escrito na caixa da conversa nova. Peça para ela enviar ou apagar.');
+    const ate = async (f, ms) => { const fim = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > fim) return v; await new Promise((r) => esperas.push([Date.now() + 100, r])); } };
+    T.escrever(texto); const enviar = await ate(() => { const b = [...document.querySelectorAll('[data-action="composer-submit"]')].find((x) => x.getClientRects().length); return b && !b.disabled && b; }, 3000);
+    if (!enviar) throw new Error('Escrevi o pedido na caixa, mas o Kore não deixou enviar. Peça para a pessoa conferir o modelo escolhido e enviar.'); enviar.click();
+    const id = await ate(() => { const x = naTela(); return x && x !== RASCUNHO && x; }, 12000); if (!id) throw new Error('Escrevi o pedido na conversa nova, mas ela não começou. Peça para a pessoa olhar a tela.');
+    if (!await ate(() => chat('').session.context({ sessionID: id }).then((ms) => ms.some((m) => m.type === 'user'), () => false), 8000)) throw new Error('A conversa nova abriu, mas o pedido não chegou nela. Peça para a pessoa olhar a tela.');
+    vista = id; const x = await chat('').session.get({ sessionID: id }); c.eu.vazia = false; c.trocar({ conversa: id, titulo: x.title, pasta: x.location.directory }, 'calada'); return { ok: true, aviso: 'Enviado na conversa nova. O resultado chega sozinho quando terminar: não invente nem espere calada.' };
   };
   /** Ela trabalha na conversa que está na tela: trocou de aba, ela troca junto. */
   let seguindo = false; const seguir = async () => {
-    if (!ativa() || seguindo) return; const id = naTela(); if (!id || id === vista) return; vista = id; if (id === c.eu.conversa) return;
+    if (!ativa() || seguindo) return; const id = naTela(); if (!id || id === vista) return; vista = id;
+    if (id === RASCUNHO) { c.eu.vazia = true; c.lara.informar('A pessoa abriu uma conversa nova, ainda vazia. O próximo pedido vai para ela. Não conte mais os passos da anterior.'); return; }
+    const voltou = c.eu.vazia; c.eu.vazia = false; if (id === c.eu.conversa) { if (voltou) c.lara.informar(`A pessoa voltou para a conversa "${c.eu.titulo}". Os próximos pedidos vão para ela.`); return; }
     seguindo = true; try { const x = await chat('').session.get({ sessionID: id }); if (ativa() && !x.parentID && naTela() === id) c.trocar({ conversa: id, titulo: x.title, pasta: x.location.directory }, true); } catch { vista = ''; } finally { seguindo = false; }
   };
   /** Dez segundos ouvindo e não chegou som nenhum: diz qual microfone está em uso, uma vez por conversa. */
@@ -85,14 +103,14 @@
     if (abrindo || ativa()) return; if (!ler('chave')) return abrirAjustes();
     abrindo = true; mostrar(true); falar('Conectando…');
     try {
-      c = null; let id = naTela(), x = id && await chat('').session.get({ sessionID: id }); if (!x) x = (await recentes('', 1)).data[0] || await chat('').session.create({ title: 'Conversa com a Lara' });
-      if (saiu) return; vista = id; const quando = Date.now();
+      c = null; let id = naTela(); const vazia = id === RASCUNHO; let x = id && !vazia && await chat('').session.get({ sessionID: id }); if (!x) x = (await recentes('', 1)).data[0] || await chat('').session.create({ title: 'Conversa com a Lara' });
+      if (saiu) return; vista = vazia ? '' : id; const quando = Date.now();
       const microfoneId = await T.microfoneCerto(ler('microfone')); if (saiu) return; surdez = { desde: 0, maior: 0, avisou: false };
       c = montarConversa({
         opcoes: { microfoneId }, Lara, pedir, mostrar: levar, espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])),
         inicio: { conversa: x.id, pasta: x.location.directory, titulo: x.title, opcoes: { voz: ler('voz'), modelo: ler('modelo'), narrar: ler('narrar') } },
       });
-      const { lara } = c; orbe.ligar(lara); levar(x.id);
+      const { lara } = c; orbe.ligar(lara); if (!vazia) levar(x.id);
       lara.em('estado', (e) => { caixa.toggleAttribute('data-ativa', e !== 'parada'); desenhar(); if (e === 'conectando') falar('Conectando…'); else if (e === 'ouvindo' && fala.textContent === 'Conectando…') falar('Pode falar', 3000); });
       for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u && ligado('transcrever')) u.guarda = true; if (u && ligado('legenda') && !ditado) falar(`${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-260)}`, 8000); });
       const guardar = () => { const falas = lara.conversa.filter((f) => f.guarda); if (ligado('transcrever') && falas.some((f) => f.quem === 'pessoa')) { T.anotar(ler, por, { quando, titulo: c?.eu.titulo || x.title, falas: falas.map(({ quem, texto }) => ({ quem, texto })) }); papel?.encher(); } };

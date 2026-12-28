@@ -161,6 +161,7 @@ O Kore nasceu do OpenCode, mas os plugins são outros: rodam dentro da própria 
 - O Kore não atualiza plugin instalado por endereço. Instalar de novo por cima funciona: a janela troca a versão na hora e os ajustes ficam.
 - O Kore troca o `id` do plugin pelo **nome do repositório**. Não conte com o `id` do `kore.json`.
 - O chat atende em `127.0.0.1`, numa porta que muda. O plugin descobre a porta vendo com quem a janela conversa; a senha é a própria janela que põe.
+- Sessão nova só existe no chat depois do primeiro pedido; antes, a aba aponta para `/new-session`. Nesse caso a Lara escreve o pedido na caixa do Kore e aperta enviar, para valer o projeto e o modelo da tela.
 - A conversa aberta vem da aba marcada no alto da janela. Se uma versão nova do Kore mudar isso, a Lara passa a usar a conversa mais recente: ajuste `naTela` e `levar`.
 - Cada arquivo tem de ficar abaixo de 512 KB.
 
