@@ -2,6 +2,12 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.6 — 28/12/2026
+
+- **Abre as telas do Kore por voz:** *"abre a aba plugins"*, *"abre os plugins instalados"*, *"abre os modelos"*, *"abre os seus ajustes"*, *"volta para a conversa"*. Ela só abre a tela: instalar, ligar, remover e mudar o que está nela continua sendo com você.
+- **"Já avisei" só quando avisou:** se ela disser que mandou algo sem ter mandado, o programa percebe e a faz mandar de verdade ou corrigir. Quando o pedido vai mesmo, aparece **✓ Pedido enviado ao Kore** perto do orbe.
+- Se a conversa que recebeu o pedido não estiver na tela, ela diz qual é.
+
 ## 1.1.5 — 28/12/2026
 
 - **Ela confere a própria versão:** pergunte *"você está atualizada?"* e ela olha no GitHub na hora, em vez de responder de cabeça. Sem internet, diz que não deu para conferir.

@@ -45,6 +45,7 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 - *"Abre uma sessão nova e cria a página de contato"*: a nova já começa com o pedido, e a anterior continua o que estava fazendo
 - *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
 - *"Primeiro só planeja"* · *"Pode executar"*
+- *"Abre a aba plugins"* · *"Abre os modelos"* · *"Volta para a conversa"*: ela abre a tela do Kore; mexer no que está nela é com você
 
 **Pode interromper.** Fale por cima dela, com voz normal: ela para e escuta. Enquanto você fala, o andamento do Kore espera; ela atende primeiro o que você pediu e depois conta as novidades, já com as mais recentes.
 

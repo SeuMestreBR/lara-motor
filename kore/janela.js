@@ -74,7 +74,8 @@
     if (nome === 'chave') return { chave: ler('chave') };
     if (nome === 'guardar-ajustes') { if (b.narrar) por('narrar', b.narrar); painel?.narrar(b.narrar); return {}; }
     if (naTela() === RASCUNHO && c) { if (nome === 'nova' && !String(b.pedido || '').trim()) return { aviso: 'A tela já está numa conversa nova e vazia. Mande o pedido com enviar_pedido.' }; if (nome === 'enviar' || nome === 'nova') { if (seguindo) await new Promise((r) => esperas.push([Date.now() + 400, r])); seguindo = true; try { return await enviarNaNova(b.pedido); } finally { seguindo = false; } } /* seguindo: a troca de tela é minha, não da pessoa */ if (['andamento', 'modo', 'responder'].includes(nome) && b.conversa === c.eu.conversa && c.eu.vazia && !b.sozinha) throw new Error('A conversa aberta na tela é nova e está vazia. Mande o primeiro pedido com enviar_pedido, ou use abrir_conversa para voltar à anterior.'); }
-    return PEDIDOS[nome](chat(b.pasta), b);
+    const r = await PEDIDOS[nome](chat(b.pasta), b); if ((nome === 'enviar' || (nome === 'nova' && b.pedido)) && !r.erro) falar('✓ Pedido enviado ao Kore', 5000); // isto quem escreve é o programa, não ela
+    return nome === 'enviar' && !naTela() ? { ...r, tela: 'Essa conversa não está na tela agora. Diga em qual conversa mandou e ofereça voltar para ela.' } : r;
   };
   const ate = async (f, ms) => { const fim = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > fim) return v; await new Promise((r) => esperas.push([Date.now() + 100, r])); } };
   /** Conversa nova: o primeiro pedido vai pela caixa do Kore, como se a pessoa digitasse, para valer o projeto e o modelo escolhidos na tela. */
@@ -82,7 +83,7 @@
     const texto = String(pedido || '').trim(), caixa = T.caixaDoChat(); if (!texto) throw new Error('O pedido veio vazio.');
     if (!caixa) throw new Error('A conversa nova ainda está abrindo. Tente de novo.'); if (caixa.innerText.trim()) throw new Error('A pessoa já tem um texto escrito na caixa da conversa nova. Peça para ela enviar ou apagar.');
     T.escrever(texto); const enviar = await ate(() => { const b = [...document.querySelectorAll('[data-action="composer-submit"]')].find((x) => x.getClientRects().length); return b && !b.disabled && b; }, 3000);
-    if (!enviar) throw new Error('Escrevi o pedido na caixa, mas o Kore não deixou enviar. Peça para a pessoa conferir o modelo escolhido e enviar.'); enviar.click();
+    if (!enviar) throw new Error('Escrevi o pedido na caixa, mas o Kore não deixou enviar. Peça para a pessoa conferir o modelo escolhido e enviar.'); enviar.click(); falar('✓ Pedido enviado ao Kore', 5000);
     const id = await ate(() => { const x = naTela(); return x && x !== RASCUNHO && x; }, 12000); if (!id) throw new Error('Escrevi o pedido na conversa nova, mas ela não começou. Peça para a pessoa olhar a tela.');
     if (!await ate(() => chat('').session.context({ sessionID: id }).then((ms) => ms.some((m) => m.type === 'user'), () => false), 8000)) throw new Error('A conversa nova abriu, mas o pedido não chegou nela. Peça para a pessoa olhar a tela.');
     vista = id; const x = await chat('').session.get({ sessionID: id }); c.eu.vazia = false; c.trocar({ conversa: id, titulo: x.title, pasta: x.location.directory }, 'calada'); return { ok: true, aviso: 'Enviado na conversa nova. O resultado chega sozinho quando terminar: não invente nem espere calada.' };
@@ -110,8 +111,10 @@
       c = montarConversa({
         opcoes: { microfoneId }, Lara, pedir, mostrar: levar, espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])),
         inicio: { conversa: x.id, pasta: x.location.directory, titulo: x.title, opcoes: { voz: ler('voz'), modelo: ler('modelo'), narrar: ler('narrar'), nome: ler('nome'), regras: ler('regras') } },
-        sobre: `Sobre a sua própria versão: a instalada é a ${VERSAO}, e você não sabe de cabeça se é a última. "Você está atualizada?", "tem versão nova?": use conferir_versao antes de responder. "Atualiza", "se atualiza", "atualiza a Lara": use atualizar_lara na hora, nunca enviar_pedido. Você tem permissão para isso e consegue: a loja abre preenchida e a pessoa só dá o último clique. Nunca diga que não tem permissão para se atualizar.`,
+        sobre: `Sobre a sua própria versão: a instalada é a ${VERSAO}, e você não sabe de cabeça se é a última. "Você está atualizada?", "tem versão nova?": use conferir_versao antes de responder. "Atualiza", "se atualiza", "atualiza a Lara": use atualizar_lara na hora, nunca enviar_pedido. Você tem permissão para isso e consegue: a loja abre preenchida e a pessoa só dá o último clique. Nunca diga que não tem permissão para se atualizar.
+"Abre a aba plugins", "abre a loja", "abre as configurações", "volta para a conversa" e parecidos: use abrir_tela na hora, nunca enviar_pedido. Você tem acesso às telas do Kore: nunca diga que não tem. Você só abre a tela; instalar, ligar, remover e mudar o que está nela é com a pessoa.`,
         acoes: {
+          abrir_tela: { descricao: 'Abre na hora uma tela do Kore: a aba de plugins (loja), os plugins instalados, os seus ajustes, uma aba das configurações, ou volta para a conversa.', parametros: { tela: { descricao: 'Qual tela. "Aba plugins" sem mais detalhes é a loja_de_plugins', opcoes: Object.keys(TELAS) } }, executar: async ({ tela }) => { if (!Object.hasOwn(TELAS, tela)) return { erro: `telas que existem: ${Object.keys(TELAS).join(', ')}` }; return await abrirTela(tela) ? { ok: true, aviso: 'A tela está aberta. Confirme em poucas palavras.' } : { erro: 'O Kore não abriu essa tela agora. Diga isso e sugira tentar de novo.' }; } },
           conferir_versao: { descricao: 'Olha agora no GitHub se existe versão nova de você mesma, a Lara. Não instala nada.', executar: async () => { if (!await conferir()) return { erro: SEM_REDE }; if (nova) por('contou', nova); return nova ? { instalada: VERSAO, nova, aviso: 'Existe versão nova. Pergunte se a pessoa quer atualizar agora.' } : { instalada: VERSAO, aviso: 'É a última versão.' }; } },
           atualizar_lara: { descricao: 'Atualiza você mesma, a Lara, quando a pessoa pedir: abre a loja do Kore com a versão nova pronta, para a pessoa dar o último clique.', executar: async () => { const olhou = await conferir(); if (nova) por('contou', nova); return nova ? { aviso: await atualizar() } : olhou ? { aviso: `Conferido agora: a instalada, ${VERSAO}, é a última versão.` } : { erro: SEM_REDE }; } },
         },
@@ -169,13 +172,24 @@
     if (contando || !nova || !ligado('avisar') || !ligado('avisarVoz') || ler('contou') === nova || !ativa()) return; contando = true; const { lara } = c, v = nova;
     try { const foi = await lara.contar(`Saiu a versão ${v} da Lara, que é você; a instalada é a ${VERSAO}. Avise em uma frase curta e pergunte se a pessoa quer atualizar agora. Se ela quiser, use atualizar_lara. Se não quiser, não insista.`, { chave: 'versao' }); if (foi && ativa() && c.lara === lara) por('contou', v); } finally { contando = false; }
   };
+  // ---- telas do Kore que ela abre quando a pessoa pede; mexer no que está nelas é com a pessoa ----
+  const TELAS = { loja_de_plugins: 'plugins', plugins_instalados: '', ajustes_da_lara: '', voltar_para_a_conversa: '', configuracoes_gerais: 'general', aparencia: 'appearance', ajustes_do_kore: 'kore', skills: 'skills', notificacoes: 'notifications', atalhos_do_teclado: 'shortcuts', provedores_de_ia: 'providers', modelos_de_ia: 'models', extensoes_e_mcp: 'extensions', projetos: 'projects', servidores: 'servers', sobre_o_kore: 'about' };
+  const central = () => document.querySelector('.kore-hub-modal'), fecharCentral = async () => { if (!central()) return; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ate(() => !central(), 1500); }; // ela ficaria por cima
+  const abrirAba = (aba) => { const a = document.createElement('a'); a.href = `/settings?tab=${aba}`; document.body.append(a); a.click(); a.remove(); };
+  const abrirTela = async (tela) => {
+    if (tela === 'ajustes_da_lara') { abrirAjustes(); return !!await ate(() => painel, 5000); }
+    if (tela === 'plugins_instalados') { kore.openHub(); return !!await ate(central, 5000); }
+    await fecharCentral(); if (tela === 'voltar_para_a_conversa') { if (!c?.eu.conversa) return false; const vazia = c.eu.vazia && document.querySelector('[data-titlebar-tab-link][href*="draft"]'); if (vazia) vazia.click(); else levar(c.eu.conversa); // nova e ainda sem nada: só existe na aba dela
+      return !!await ate(() => !document.querySelector('.settings-screen') && naTela() === (vazia ? RASCUNHO : c?.eu.conversa), 6000); }
+    abrirAba(TELAS[tela]); return !!await ate(() => document.querySelector(`.settings-screen [role=tab][aria-selected=true][data-value="${TELAS[tela]}"]`), 6000);
+  };
   /** Abre a loja do Kore, põe o endereço e chega até a confirmação dele. O clique que instala é sempre da pessoa. */
   const atualizar = async () => {
     const botaoDe = (t, onde = document) => [...onde.querySelectorAll('button')].find((b) => b.textContent.trim() === t && b.offsetParent && !b.disabled), CONFIRMA = 'Verifiquei, instalar', NAO = 'Não consegui abrir a loja sozinha.';
     const naMao = async () => { const copiou = await T.copiar(ENDERECO); const t = `${NAO} ${copiou ? 'O endereço está copiado' : `O endereço é ${ENDERECO}`}: cole em Configurações, Loja de plugins, Instalar via repositório.`; falar(t, 20000); return t; };
     const campoDe = () => [...document.querySelectorAll('input[placeholder="https://github.com/autor/plugin"]')].find((x) => x.offsetParent);
-    if (painel) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ate(() => !painel, 1500); } // fecha a Central, que ficaria por cima da loja
-    if (!campoDe()) { const a = document.createElement('a'); a.href = '/settings?tab=plugins'; document.body.append(a); a.click(); a.remove(); } // o "+ Loja" da Central não chega à loja no Kore 1.0.23
+    await fecharCentral();
+    if (!campoDe()) abrirAba('plugins'); // o "+ Loja" da Central não chega à loja no Kore 1.0.23
     const campo = await ate(campoDe, 8000); if (!campo) return naMao();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, ENDERECO); campo.dispatchEvent(new Event('input', { bubbles: true }));
     // com o serviço do Kore parado ou ainda ligando, "Instalar" fica apagado: liga pelo botão da própria loja e espera
