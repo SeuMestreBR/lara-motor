@@ -1,0 +1,178 @@
+# Lara — fale com o seu programa e ela faz
+
+Assistente de voz em tempo real, com um orbe animado que flutua na janela. Você fala; ela escreve o pedido no chat, conta o andamento e avisa quando termina.
+
+![Demonstração: a pessoa pede uma página de contato por voz, a Lara manda para o chat, narra os passos e avisa que terminou](imagens/como-funciona.gif)
+
+*Gravado na janela do Kore, com respostas de exemplo.*
+
+Serve para três coisas:
+
+- **[Kore Desktop](#instalar-no-kore)**: instala colando o endereço deste repositório
+- **[OpenCode Desktop oficial](#usar-no-opencode-desktop-o-oficial)**: copiando uma pasta
+- **[Qualquer sistema ou site](#colocar-no-seu-sistema)**: dois arquivos, sem servidor e sem biblioteca
+
+## Instalar no Kore
+
+**1. Crie a sua chave do Gemini.** Entre em [aistudio.google.com](https://aistudio.google.com), clique em **Get API key** e copie. Quem cobra pela conversa é o Google, na sua conta: deixe lá um limite de gasto.
+
+**2. Abra a loja de plugins.** No Kore: **Configurações → Loja de plugins**.
+
+**3. Cole o endereço** em **Instalar via repositório** e clique em **Instalar**:
+
+```
+https://github.com/SeuMestreBR/lara-motor
+```
+
+![Tela da Loja de plugins do Kore com o endereço colado no campo Instalar via repositório](imagens/loja.jpg)
+
+**4. Clique no orbe** que aparece no canto da janela. Na primeira vez abrem os ajustes: cole a chave, escolha modelo, voz e visual e clique em **Guardar**.
+
+![Ajustes da Lara no Kore: chave do Gemini, modelo Gemini Live, voz, narração, tamanho e visual do orbe](imagens/ajustes.jpg)
+
+**5. Feche os ajustes, clique no orbe e fale.** Se o computador perguntar do microfone, permita.
+
+## Como usar
+
+Fale normalmente, com uma conversa do seu projeto aberta:
+
+- *"Cria uma página de contato e coloca no menu"*: ela manda para o chat e vai contando os passos
+- *"Como está indo?"* · *"Para"* · *"Fica quieta até terminar"*
+- *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
+- *"Primeiro só planeja"* · *"Pode executar"*
+
+Quando o Kore faz uma pergunta, ela lê para você e leva a sua resposta. **Pedido de permissão ela não aprova**: isso continua sendo você, na tela.
+
+Clicar no orbe enquanto ela fala faz ela calar; em silêncio, encerra a conversa. Arraste para mudar de lugar. Embaixo do orbe: microfone, ajustes e encerrar.
+
+São quatro visuais: Seda, Oceano, Brasa e Cristal.
+
+![Os quatro orbes: Seda, Oceano, Brasa e Cristal](imagens/orbes.jpg)
+
+**Atualizar:** instale de novo pelo mesmo endereço. **Desativar ou remover:** Loja de plugins → **Plugins instalados**.
+
+**Sua chave:** fica guardada só no seu computador, nos dados do Kore. Outros plugins instalados nele também conseguem ler, então instale só plugins em que confia.
+
+**Não deu certo?**
+
+- *O orbe não apareceu:* veja em **Plugins instalados** se a Lara está ativa e clique em **Recarregar plugins**.
+- *Ela não ouve:* no Windows, **Configurações → Privacidade → Microfone** precisa estar liberado para aplicativos da área de trabalho.
+- *Diz que a chave não serve:* copie de novo no site do Google, sem espaço no começo ou no fim.
+
+## Usar no OpenCode Desktop (o oficial)
+
+Não precisa compilar nada. O orbe fica por cima da janela do OpenCode, você fala e ela comanda.
+
+1. Feche o OpenCode e copie a pasta `opencode/lara` para `C:\Users\SEU_USUARIO\.config\opencode\plugins\` (crie a pasta `plugins` se não existir; se já houver uma `lara` antiga, apague antes). Dentro de `lara` precisam estar também `lara.js` e `orbe.js`; aqui no repositório já estão.
+2. Abra o OpenCode num projeto e clique em **Enable** quando ele perguntar da Lara.
+3. Clique no orbe, cole a chave do Gemini na tela que abre ao lado, escolha modelo, voz e visual, e **Guardar**.
+4. Clique no orbe de novo e fale. Ela manda o pedido para o chat, conta o andamento e avisa quando termina. "Fica quieta até terminar" desliga a narração.
+
+Detalhes: `INTEGRAR.md`, parte F.
+
+## O que tem aqui
+
+- `lara.js` — o motor: ouve, fala, deixa interromper, executa ações, volta sozinho se a ligação cair
+- `orbe.js` — o visual: quatro orbes que reagem à voz
+- `exemplo.html` — uma página completa e simples para copiar
+- `INTEGRAR.md` — **passo a passo para outra IA colocar em qualquer sistema**
+- `kore/` — o plugin do Kore (`index.js`, na raiz do repositório, é ele já montado)
+- `opencode/lara/` — o plugin do OpenCode Desktop oficial
+- `chave/` — proteção da chave em site (PHP, Node e Python)
+
+## Ver funcionando numa página
+
+1. Em `exemplo.html`, troque `COLE_SUA_CHAVE_AQUI` pela sua chave do Gemini.
+2. Na pasta, rode `python3 -m http.server 8000` e abra `http://localhost:8000/exemplo.html`.
+
+O microfone só funciona em **https** ou em **localhost**.
+
+## Pedir para outra IA integrar
+
+Entregue a pasta e diga: *"Leia INTEGRAR.md e integre a Lara neste sistema, passo a passo. Quero o orbe em (tal lugar), ela é (quem ela é), e deve conseguir (consultar isto, fazer aquilo)."*
+
+## Colocar no seu sistema
+
+```html
+<script src="lara.js"></script>
+<script src="orbe.js"></script>
+<script>
+  const lara = new Lara({ chave: 'SUA_CHAVE', persona: 'Você é a Lara, da Oficina do João…' });
+  LaraOrbe.flutuar(lara);              // orbe no canto da tela. Ou num lugar seu: new LaraOrbe('#lugar', lara)
+  // sem orbe: meuBotao.onclick = () => lara.abrir();
+</script>
+```
+
+Com React, Vue e parecidos: `import './lara.js'; import './orbe.js'` e use `window.Lara` e `window.LaraOrbe`.
+
+### O orbe
+
+`new LaraOrbe(lugar, lara, opcoes)` ou `LaraOrbe.flutuar(lara, opcoes)`. Clicou, conversa; clicou de novo, encerra.
+
+- `tema`: `seda`, `oceano`, `brasa`, `cristal` · `tamanho` em pixels · `cores`: três cores suas, `['#7c5cff', '#ff5ca8', '#38d6ff']` · `rotulo` para leitor de tela
+- no flutuante: `lado` (`direita` ou `esquerda`), `legenda` (`true`)
+- `orbe.tema('brasa')`, `orbe.pintar(cores)`, `orbe.janela()` (por cima de tudo, no Chrome e no Edge), `orbe.mostrar('falando', 0.7)` (só para ver), `orbe.destruir()`
+- `LaraOrbe.temas`: a lista, para montar um seletor
+
+### Opções
+
+- `chave` ou `obterChave` — veja "Proteger a chave"
+- `persona` — quem ela é e o que precisa saber · `contexto` — a situação de agora (nome da pessoa, tela aberta) · `saudacao` — primeira frase
+- `voz` (padrão `Aoede`), `idioma` (`pt-BR`; vazio acompanha quem fala), `modelo` (`gemini-4-live`)
+- `acoes`, `confirmar` — abaixo
+- `buscaGoogle`, `microfone: false` (só texto), `microfoneId`, `silencioSeg` (60), `maxMin` (20)
+- `som` — só para programa que não é navegador: `{ tocar(pcm), calar(), tocando() }`. A voz dela chega em `tocar` (PCM 16 bits, 24 kHz, mono); `calar` joga fora o que falta tocar; `tocando` responde se ainda há som. O que o microfone ouve entra por `lara.ouvir()`
+
+### Ações: ela consulta e faz coisas no seu sistema
+
+```js
+acoes: {
+  consultar_pedido: {
+    descricao: 'Consulta a situação de um pedido pelo número.',      // é por aqui que ela decide quando usar
+    parametros: { numero: 'Número do pedido' },
+    executar: ({ numero }) => fetch('/api/pedidos/' + encodeURIComponent(numero)).then((r) => r.json()),
+  },
+  cancelar_pedido: {
+    descricao: 'Cancela um pedido.',
+    parametros: { numero: 'Número do pedido', motivo: { tipo: 'texto', descricao: 'Por quê', opcional: true } },
+    confirmar: true,                                                 // só executa se a pessoa autorizar na tela
+    executar: ({ numero, motivo }) => cancelar(numero, motivo),
+  },
+}
+```
+
+Tipos: `texto`, `numero`, `inteiro`, `sim_nao`; `opcoes: ['a','b']` limita as respostas. Devolva um objeto; em erro, `{ erro: 'motivo' }`.
+As ações usam o login que a pessoa já tem na página. **Quem decide o que ela pode ver ou mudar é o seu servidor**, como em qualquer tela.
+`confirmar: async (nome, argumentos, descricao) => true` nas opções troca a janela simples pela sua.
+
+### Comandos e eventos
+
+- `lara.abrir()` (dentro de um clique), `lara.fechar()`, `lara.silenciar()`, `lara.calar()` (corta a fala agora; `calar(true)` também descarta o resto da resposta)
+- `lara.ouvir(pcm, { inicio, fim })` — só com a opção `som`: entrega a fala da pessoa (`Int16Array`, 16 kHz, mono) e diz onde ela começa e termina; quando o som dela acabar de tocar, chame `lara.situar()`
+- `lara.texto('…')` escreve em vez de falar · `lara.informar('abriu o pedido 9')` ela fica sabendo sem responder · `lara.contar('o relatório ficou pronto')` ela avisa em voz alta
+- `lara.estado`: `parada`, `conectando`, `ouvindo`, `pensando`, `falando` · `lara.nivelMic` e `lara.nivelVoz` de 0 a 1 (para animar) · `lara.conversa` (tudo o que foi dito)
+- `lara.em('estado' | 'ouvido' | 'falado' | 'turno' | 'interrompida' | 'acao' | 'fim', (dado) => …)`
+
+## Proteger a chave
+
+- **Programa só seu, no seu computador:** `chave: '…'` resolve.
+- **Site ou sistema que outras pessoas abrem:** nunca escreva a chave na página, qualquer um consegue copiar. Guarde em `GEMINI_API_KEY` no servidor, ponha o arquivo da pasta `chave/` (PHP, Node ou Python) e use:
+
+```js
+obterChave: async () => (await (await fetch('/lara-chave', { method: 'POST' })).json()).chave
+```
+
+A página recebe uma chave temporária: serve para uma conversa e vence em 30 minutos. Só entregue a quem está logado e ponha um limite de gasto na conta do Google. Em outra linguagem é um pedido só:
+
+```
+POST https://generativelanguage.googleapis.com/v1alpha/auth_tokens
+x-goog-api-key: SUA_CHAVE
+
+{ "uses": 1, "newSessionExpireTime": "(agora + 2 min, UTC)", "expireTime": "(agora + 30 min, UTC)" }     → devolva o campo "name"
+```
+
+## Aplicativos, programas nativos e erros comuns
+
+Em `INTEGRAR.md`: Electron, Android, iPhone, WebView2 (parte G), programa sem página web (parte H), erros comuns (parte I).
+
+**Não vem no motor:** memória entre conversas, chamar pelo nome com tudo fechado, avatar 3D.

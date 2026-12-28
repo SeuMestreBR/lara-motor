@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exemplo da Lara</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:6vh 16px;box-sizing:border-box;font:17px/1.5 system-ui,sans-serif;color:#eceaf8;background:radial-gradient(circle at 50% 25%,#191633,#0a0a14 65%);text-align:center}
+#temas button{font:inherit;font-size:14px;color:inherit;background:#1a1a30;border:1px solid #34345a;border-radius:999px;padding:6px 14px;margin:3px;cursor:pointer}#temas button:hover{border-color:#8f7bff}
+#conversa{width:min(560px,100%);display:flex;flex-direction:column;gap:8px;text-align:left}#conversa p{margin:0;padding:8px 13px;border-radius:14px;background:#17172a;align-self:flex-start;max-width:88%}#conversa p.eu{align-self:flex-end;background:#2a2557}
+</style></head><body>
+<div id="lugar"></div>
+<div id="estado" role="status">Clique no orbe para conversar. Pergunte: “cadê o pedido 123?”</div>
+<div id="temas"></div>
+<div id="conversa"></div>
+<script src="lara.js"></script>
+<script src="orbe.js"></script>
+<script>
+// 1. O motor: quem ela é e o que pode fazer
+const lara = new Lara({
+  chave: 'COLE_SUA_CHAVE_AQUI',                 // só para testar no seu computador. Em site: troque pela linha de baixo
+  // obterChave: async () => (await (await fetch('/lara-chave', { method: 'POST' })).json()).chave,
+  saudacao: 'Oi, sou a Lara. Como posso ajudar?',
+  acoes: {
+    consultar_pedido: {
+      descricao: 'Consulta a situação de um pedido pelo número.',
+      parametros: { numero: 'Número do pedido' },
+      executar: async ({ numero }) => numero === '123' ? { situacao: 'saiu para entrega' } : { erro: 'pedido não encontrado' }, // troque por: fetch('/api/pedidos/' + encodeURIComponent(numero)).then(r => r.json())
+    },
+  },
+});
+
+// 2. O orbe: clicou, conversa; clicou de novo, encerra. Para o canto da tela de qualquer sistema, troque por: LaraOrbe.flutuar(lara)
+const orbe = new LaraOrbe('#lugar', lara, { tamanho: 260, tema: 'seda' });
+
+// 3. O resto é enfeite desta página: legenda, estado e troca de visual
+const $ = (id) => document.getElementById(id), DIZ = { parada: 'Clique no orbe para conversar', conectando: 'Conectando…', ouvindo: 'Pode falar', pensando: 'Pensando…', falando: 'Falando' };
+function legenda() { $('conversa').replaceChildren(...lara.conversa.map((f) => { const p = document.createElement('p'); p.className = f.quem === 'lara' ? '' : 'eu'; p.textContent = f.texto.trim(); return p; })); }
+lara.em('estado', (e) => { $('estado').textContent = DIZ[e]; }).em('ouvido', legenda).em('falado', legenda).em('fim', ({ erro }) => { if (erro) $('estado').textContent = erro; });
+for (const t of LaraOrbe.temas) { const b = document.createElement('button'); b.textContent = t.nome; b.dataset.tema = t.id; b.onclick = () => orbe.tema(t.id); $('temas').append(b); }
+</script></body></html>

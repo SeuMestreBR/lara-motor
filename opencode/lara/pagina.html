@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lara no OpenCode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 16px;font:16px/1.5 system-ui,sans-serif;color:#eceaf8;background:radial-gradient(circle at 50% 22%,#191633,#0a0a14 62%)}
+[hidden]{display:none!important}small,#onde{color:#9c99b8}#onde{font-size:13.5px;text-align:center;overflow-wrap:anywhere}#estado{min-height:1.5em;font-weight:600}#legenda{width:min(620px,100%);max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#legenda p{margin:0;padding:8px 13px;border-radius:14px;background:#17172a;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;max-width:88%}#legenda p.eu{align-self:flex-end;background:#2a2557}
+.linha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}button.b{font:inherit;font-size:14px;color:inherit;background:#1a1a30;border:1px solid #34345a;border-radius:999px;padding:6px 14px;cursor:pointer}button.b[aria-pressed=true]{border-color:#8f7bff;background:#29234f}button.b:hover{border-color:#8f7bff}
+form{display:grid;gap:10px;width:min(440px,100%);background:#14142a;border:1px solid #34345a;border-radius:16px;padding:18px}label{display:grid;gap:4px;font-size:14px;color:#c9c6e0}input,select{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #45456e;background:#0c0c18;color:inherit;width:100%}a{color:#a99bff}
+</style></head><body>
+<div id="onde"></div><div id="lugar"></div>
+<form id="fAjustes" hidden><b>Ajustes da Lara</b>
+<label>Chave do Gemini<input id="chave" type="password" autocomplete="off" placeholder="Cole a chave aqui"></label><small>Crie de graça em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com</a>. Ela fica guardada só neste computador. Quem cobra pela conversa é o Google.</small>
+<label id="lModelo">Modelo Gemini Live<select id="modelo"></select></label><label>Voz<select id="voz"></select></label>
+<label>Enquanto o OpenCode trabalha<select id="narrar"><option value="passos">Ela vai contando os passos</option><option value="final">Ela fica quieta e avisa quando terminar</option></select></label>
+<div class="linha"><button class="b">Guardar</button><button class="b" type="button" id="esquecer" hidden>Apagar a chave</button><button class="b" type="button" id="voltar" hidden>Fechar ajustes</button></div></form>
+<div id="estado" role="status"></div>
+<div class="linha" id="temas"></div><div class="linha"><button class="b" id="solta" hidden>⧉ Deixar por cima de tudo</button><button class="b" id="mudo" aria-pressed="false" hidden>🎙 Desligar microfone</button><button class="b" id="ajustar">⚙ Ajustes</button></div>
+<div id="legenda" aria-live="polite"></div>
+<script src="lara.js"></script><script src="orbe.js"></script><script src="conversa.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), guardado = (v) => { try { if (v) sessionStorage.setItem('lara', v); return sessionStorage.getItem('lara') || ''; } catch { return v; } };
+const H = new URLSearchParams(guardado(location.hash.slice(1))); history.replaceState(null, '', location.pathname + location.search); // a senha não fica à vista no endereço
+const eu = { senha: H.get('senha'), pasta: H.get('pasta'), conversa: H.get('conversa') || '', pagina: crypto.randomUUID(), soAjustes: H.has('ajustes') }; // soAjustes = numa aba do próprio OpenCode: lá quem conversa é o orbe que flutua na janela
+async function pedir(pedir, mais = {}) { let r; try { r = await fetch('/lara', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-lara': eu.senha || '' }, keepalive: pedir === 'aviso', body: JSON.stringify({ pedir, pasta: eu.pasta, conversa: eu.conversa, pagina: eu.pagina, ...mais }) }); } catch { throw new Error('O OpenCode foi fechado.'); } const d = await r.json(); if (!r.ok) throw new Error(d.erro); return d; }
+/** Relógio que não dorme quando a aba fica escondida atrás da conversa. */
+const relogio = (ms, f) => { try { const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' }))); w.onmessage = f; } catch { setInterval(f, ms); } };
+const DIZ = { parada: 'Clique no orbe para conversar', conectando: 'Conectando…', ouvindo: 'Pode falar', pensando: 'Pensando…', falando: '' };
+(async () => {
+  let i; try { i = await pedir('inicio'); } catch (e) { $('estado').textContent = e.message; return; }
+  const esperas = []; relogio(500, () => { for (let k = esperas.length; k--;) if (Date.now() >= esperas[k][0]) esperas.splice(k, 1)[0][1](); });
+  const onde = (c) => { eu.conversa = c.conversa; eu.pasta = c.pasta || eu.pasta; $('onde').textContent = `${c.titulo || 'Conversa'} · ${eu.pasta}`; }; onde({ conversa: i.conversa, titulo: i.titulo });
+  const c = montarConversa({ Lara, inicio: i, pedir, aoTrocar: onde, mostrar: (conversa, pasta) => pedir('ir', { conversa, pasta }).catch(() => {}), espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])) }), lara = window.lara = c.lara;
+  const orbe = new LaraOrbe('#lugar', lara, { tamanho: 270, tema: i.opcoes.tema || 'seda' });
+  for (const t of LaraOrbe.temas) { const b = document.createElement('button'); b.className = 'b'; b.textContent = t.nome; b.dataset.tema = t.id; b.onclick = () => { orbe.tema(t.id); marcar(); pedir('guardar-ajustes', { tema: t.id }).catch(() => {}); }; $('temas').append(b); }
+  const marcar = () => { for (const b of $('temas').children) b.setAttribute('aria-pressed', b.dataset.tema === orbe.o.tema); }; marcar();
+  $('solta').hidden = !window.documentPictureInPicture; $('solta').onclick = () => orbe.janela(); const mudar = $('mudo').onclick = () => { lara.silenciar(); $('mudo').setAttribute('aria-pressed', lara.mudo); $('mudo').textContent = lara.mudo ? '🔇 Ligar microfone' : '🎙 Desligar microfone'; };
+  // Ajustes: chave, modelo e voz ficam guardados no OpenCode deste computador
+  let temChave = i.tem_chave; const escolha = (pai, id, nome) => { const o = document.createElement('option'); o.value = id; o.textContent = nome; pai.append(o); };
+  $('voz').replaceChildren(...Object.entries(montarConversa.VOZES).map(([g, l]) => { const og = document.createElement('optgroup'); og.label = g; for (const v of l.split(' ')) escolha(og, v, v); return og; })); $('voz').value = lara.o.voz; $('narrar').value = c.eu.narrar;
+  const listar = async () => { const { modelos } = temChave ? await pedir('modelos').catch(() => ({ modelos: [] })) : { modelos: [] }, m = $('modelo'); m.replaceChildren(); if (!modelos.some((x) => x.id === lara.o.modelo)) escolha(m, lara.o.modelo, lara.o.modelo); for (const x of modelos) escolha(m, x.id, x.nome === x.id ? x.id : `${x.nome} (${x.id})`); m.value = lara.o.modelo; $('lModelo').hidden = !temChave; };
+  const ajustes = (abre) => { $('fAjustes').hidden = !abre; $('temas').hidden = abre && !temChave; $('lugar').hidden = $('ajustar').hidden = abre && (!temChave || eu.soAjustes); if (eu.soAjustes) $('solta').hidden = true; $('onde').hidden = eu.soAjustes; $('esquecer').hidden = !temChave; $('voltar').hidden = !temChave || eu.soAjustes; $('chave').placeholder = temChave ? 'Já guardada. Cole outra para trocar' : 'Cole a chave aqui'; if (abre) { listar(); if (!temChave) $('chave').focus(); } $('estado').textContent = !temChave ? 'Falta a chave do Gemini' : eu.soAjustes ? '' : DIZ[lara.estado]; };
+  ajustes(!temChave || eu.soAjustes); $('ajustar').onclick = () => ajustes($('fAjustes').hidden); $('voltar').onclick = () => ajustes(false);
+  $('esquecer').onclick = async () => { lara.fechar(); await pedir('apagar-chave').catch(() => {}); temChave = false; ajustes(true); };
+  $('fAjustes').onsubmit = async (e) => {
+    e.preventDefault(); $('estado').textContent = 'Conferindo…'; const k = $('chave').value.trim();
+    try { if (k) { await pedir('guardar-chave', { chave: k }); temChave = true; $('chave').value = ''; } else if (!temChave) throw new Error('Cole a chave do Gemini.'); const a = await pedir('guardar-ajustes', { voz: $('voz').value, narrar: $('narrar').value, ...($('modelo').value ? { modelo: $('modelo').value } : {}) }); if (a.voz) lara.o.voz = a.voz; if (a.modelo) lara.o.modelo = a.modelo; c.eu.narrar = $('narrar').value; ajustes(eu.soAjustes); if (eu.soAjustes) { $('estado').textContent = 'Guardado. Pode fechar esta aba e clicar no orbe da Lara.'; pedir('aviso', { precisa: 'guardado' }).catch(() => {}); } else if (lara.estado !== 'parada') $('estado').textContent = 'Guardado. A voz e o modelo valem a partir da próxima conversa.'; }
+    catch (x) { $('estado').textContent = x.message; }
+  };
+  const legenda = () => { const l = $('legenda'); l.replaceChildren(...lara.conversa.slice(-30).map((f) => { const p = document.createElement('p'); p.className = f.quem === 'lara' ? '' : 'eu'; p.textContent = f.texto.trim(); return p; })); l.scrollTop = l.scrollHeight; };
+  lara.em('ouvido', legenda).em('falado', legenda).em('estado', (e) => { $('estado').textContent = DIZ[e]; $('mudo').hidden = e === 'parada'; }).em('fim', ({ erro }) => { if (erro) $('estado').textContent = erro; });
+  // O orbe que flutua no OpenCode mostra o que acontece aqui, e o clique nele chega como ordem
+  let junto = null, indo = false, dito = 0; const avisar = async (d) => { junto = { ...junto, ...d }; if (indo) return; indo = true; while (junto) { const x = junto; junto = null; await pedir('aviso', x).catch(() => {}); } indo = false; }; // um aviso por vez, sempre o mais novo
+  lara.em('estado', async (e) => { if (e === 'conectando') { if (!obedecendo) await obedecer(); avisar({ erro: '', texto: '' }); } avisar({ estado: lara.estado, mudo: lara.mudo }); }).em('fim', ({ erro }) => avisar({ estado: 'parada', nivel: 0, erro: erro || '' }));
+  for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u) avisar({ quem: u.quem, texto: u.texto.trim().slice(-260) }); });
+  relogio(100, () => { const n = lara.estado === 'falando' ? lara.nivelVoz : lara.estado === 'ouvindo' ? lara.nivelMic * 1.6 : 0; if (Math.abs(n - dito) > 0.02 || (dito && !n)) { dito = n; avisar({ nivel: n }); } });
+  addEventListener('pagehide', () => { if (lara.estado !== 'parada') pedir('aviso', { estado: 'parada', nivel: 0 }).catch(() => {}); });
+  let obedecendo = false; async function obedecer() { // assume a conversa e, enquanto ela durar, espera as ordens do orbe
+    obedecendo = true; await pedir('assumir').catch(() => {});
+    (async () => { while (lara.estado !== 'parada') { let o; try { o = (await pedir('ordens')).ordens; } catch { await new Promise((r) => setTimeout(r, 1000)); continue; } if (lara.estado === 'parada') break; if (o.includes('sair')) lara.fechar('A conversa continuou em outra página.'); if (o.includes('encerrar')) lara.fechar(); if (o.includes('mudo')) { mudar(); avisar({ mudo: lara.mudo }); } for (const x of o) if (x.ver) c.trocar(x.ver, true); } obedecendo = false; if (lara.estado !== 'parada') obedecer(); })();
+  }
+})();
+</script></body></html>

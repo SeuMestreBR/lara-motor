@@ -1,0 +1,13 @@
+{
+  "id": "lara",
+  "name": "Lara",
+  "version": "1.0.0",
+  "author": "comunidade",
+  "description": "Assistente de voz: o orbe flutua na janela, você fala e ela manda para o chat, conta o andamento e avisa quando termina.",
+  "category": "audio",
+  "entry_js": "index.js",
+  "entry_css": "style.css",
+  "permissions": ["ui.inject", "ui.network", "storage.read"],
+  "repo": "https://github.com/SeuMestreBR/lara-motor",
+  "branch": "main"
+}

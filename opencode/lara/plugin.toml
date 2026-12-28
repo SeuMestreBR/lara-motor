@@ -1,0 +1,16 @@
+id = "lara"
+name = "Lara"
+version = "1.1.0"
+contract = "1.22"
+entry = "init.js"
+description = "A Lara por cima do OpenCode: converse por voz"
+# server-rpc: falar com a parte de servidor (index.ts). shaders: desenhar o orbe. microphone: ouvir a pessoa. embeds: a aba de ajustes.
+capabilities = ["server-rpc", "shaders", "microphone", "embeds"]
+
+# o que a janela lembra: lugar e tamanho do orbe, e se ele está escondido
+[[stores]]
+name = "lugar"
+[[stores]]
+name = "tamanho"
+[[stores]]
+name = "escondido"
