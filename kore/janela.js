@@ -1,12 +1,16 @@
-// JANELA: a Lara dentro do Kore. O index.js instalado é a soma de lara.js + orbe.js + conversa.js + pedidos.js + este arquivo (monte com ./pacote.sh).
+// JANELA: a Lara dentro do Kore. O index.js instalado é a soma de lara.js + orbe.js + conversa.js + pedidos.js + texto.js + este arquivo (monte com ./pacote.sh).
 // O Kore entrega ao plugin: fetch, localStorage e kore. A Lara fala com o chat pelas mesmas rotas que a janela usa (/api/session…).
 (() => {
   'use strict';
-  const { Lara, LaraOrbe, montarConversa, laraPedidos } = window, { PEDIDOS } = laraPedidos;
+  const { Lara, LaraOrbe, montarConversa, laraPedidos } = window, { PEDIDOS } = laraPedidos, T = window.laraTexto;
+  const VERSAO = '__VERSAO__', REPO = '__REPO__'; // ./pacote.sh põe aqui o que está no kore.json
   window.laraNoKore?.sair(); // versão nova por cima da antiga: a antiga desliga
   const GOOGLE = 'https://generativelanguage.googleapis.com';
   const TAMANHOS = { pequeno: 100, medio: 140, grande: 200 };
+  const LIGA = { legenda: 'sim', transcrever: 'nao', avisar: 'sim' }; // como cada opção vem de fábrica
   const ler = (k) => { try { return localStorage.getItem(`lara.${k}`) || ''; } catch { return ''; } }, por = (k, v) => { try { v ? localStorage.setItem(`lara.${k}`, v) : localStorage.removeItem(`lara.${k}`); } catch { /* sem espaço: vale só até fechar */ } };
+
+  const ligado = (k) => (ler(k) || LIGA[k]) === 'sim';
 
   /** Instalado por repositório, o Kore troca o id do plugin pelo nome do repositório: o certo está no aviso que ele põe antes do nosso estilo. */
   const folha = document.getElementById('kore-plugins-style'), abrirAjustes = () => kore.openHub(folha?.textContent.split('.lara-k')[0].match(/\/\* plugin:([\w-]+) \*\//g)?.at(-1).slice(10, -3));
@@ -57,7 +61,7 @@
 
   // ---- relógio que não dorme com a janela minimizada ----
   const esperas = []; let batida; try { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),300)'], { type: 'text/javascript' })); batida = new Worker(u); URL.revokeObjectURL(u); } catch { batida = null; }
-  const tique = () => { for (let k = esperas.length; k--;) if (Date.now() >= esperas[k][0]) esperas.splice(k, 1)[0][1](); seguir(); }, solto = batida ? (batida.onmessage = tique, 0) : setInterval(tique, 300);
+  const tique = () => { for (let k = esperas.length; k--;) if (Date.now() >= esperas[k][0]) esperas.splice(k, 1)[0][1](); seguir(); escutar(); }, solto = batida ? (batida.onmessage = tique, 0) : setInterval(tique, 300);
 
   // ---- a conversa por voz ----
   let c = null, abrindo = false, vista = '', saiu = false; const ativa = () => !!c && c.lara.estado !== 'parada';
@@ -71,47 +75,97 @@
     if (!ativa() || seguindo) return; const id = naTela(); if (!id || id === vista) return; vista = id; if (id === c.eu.conversa) return;
     seguindo = true; try { const x = await chat('').session.get({ sessionID: id }); if (ativa() && !x.parentID && naTela() === id) c.trocar({ conversa: id, titulo: x.title, pasta: x.location.directory }, true); } catch { vista = ''; } finally { seguindo = false; }
   };
+  /** Dez segundos ouvindo e não chegou som nenhum: diz qual microfone está em uso, uma vez por conversa. */
+  let surdez = {}; const escutar = () => {
+    if (!ativa() || c.lara.estado !== 'ouvindo' || c.lara.mudo || ditado) { surdez.desde = 0; return; } const agora = Date.now(); surdez.desde ||= agora; surdez.maior = Math.max(surdez.maior, c.lara.nivelMic);
+    if (surdez.avisou || surdez.maior > 0.01 || agora - surdez.desde < 10000) return; surdez.avisou = true; falar(`Não chega som do microfone${c.lara.fluxo ? ` "${c.lara.fluxo.getAudioTracks()[0].label}"` : ''}. Se você está falando, escolha outro em ⋯, Microfone.`, 15000);
+  };
   const TROCA = [[/microfone foi bloqueado/, 'O microfone está bloqueado. No Windows: Configurações → Privacidade → Microfone, e libere para aplicativos da área de trabalho.'], [/Nenhum microfone/, 'Não achei nenhum microfone ligado.']];
   const conversar = async () => {
     if (abrindo || ativa()) return; if (!ler('chave')) return abrirAjustes();
     abrindo = true; mostrar(true); falar('Conectando…');
     try {
       c = null; let id = naTela(), x = id && await chat('').session.get({ sessionID: id }); if (!x) x = (await recentes('', 1)).data[0] || await chat('').session.create({ title: 'Conversa com a Lara' });
-      if (saiu) return; vista = id;
+      if (saiu) return; vista = id; const quando = Date.now();
+      const microfoneId = await T.microfoneCerto(ler('microfone')); if (saiu) return; surdez = { desde: 0, maior: 0, avisou: false };
       c = montarConversa({
-        Lara, pedir, mostrar: levar, espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])),
+        opcoes: { microfoneId }, Lara, pedir, mostrar: levar, espera: (ms) => new Promise((r) => esperas.push([Date.now() + ms, r])),
         inicio: { conversa: x.id, pasta: x.location.directory, titulo: x.title, opcoes: { voz: ler('voz'), modelo: ler('modelo'), narrar: ler('narrar') } },
       });
       const { lara } = c; orbe.ligar(lara); levar(x.id);
       lara.em('estado', (e) => { caixa.toggleAttribute('data-ativa', e !== 'parada'); desenhar(); if (e === 'conectando') falar('Conectando…'); else if (e === 'ouvindo' && fala.textContent === 'Conectando…') falar('Pode falar', 3000); });
-      for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u) falar(`${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-260)}`, 8000); });
-      lara.em('fim', ({ erro }) => { lara.acabou = true; falar(TROCA.find(([r]) => r.test(erro))?.[1] || erro, 9000); desenhar(); });
+      for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u && ligado('transcrever')) u.guarda = true; if (u && ligado('legenda') && !ditado) falar(`${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-260)}`, 8000); });
+      const guardar = () => { const falas = lara.conversa.filter((f) => f.guarda); if (ligado('transcrever') && falas.some((f) => f.quem === 'pessoa')) { T.anotar(ler, por, { quando, titulo: c?.eu.titulo || x.title, falas: falas.map(({ quem, texto }) => ({ quem, texto })) }); papel?.encher(); } };
+      lara.em('turno', guardar); lara.em('fim', ({ erro }) => { guardar(); lara.acabou = true; falar(TROCA.find(([r]) => r.test(erro))?.[1] || erro, 9000); desenhar(); });
       await lara.abrir();
     } catch (e) { falar(e.message, 9000); } finally { abrindo = false; desenhar(); }
   };
   const encerrar = () => c?.lara.fechar();
 
+  // ---- ditado: clica, fala, clica de novo; o texto aparece na caixa do Kore ----
+  let ditado = null, sobrou = null, calada = false; // ditado: 'abrindo', a gravação, ou 'escrevendo'; sobrou: áudio que o Google não atendeu, para tentar de novo
+  const devolver = () => { if (calada && ativa()) c.lara.silenciar(false); calada = false; ditado = null; desenhar(); };
+  const ditar = async () => {
+    if (ditado === 'abrindo' || ditado === 'escrevendo') return; if (!ler('chave')) return abrirAjustes();
+    if (!ditado && !sobrou) {
+      if (!T.caixaDoChat()) return falar('Abra uma conversa do Kore: o ditado escreve na caixa de texto dela.', 6000);
+      ditado = 'abrindo'; if (ativa() && !c.lara.mudo) { c.lara.silenciar(true); calada = true; } desenhar(); // enquanto dita, a Lara não ouve
+      try { const g = await T.gravar(ler('microfone'), () => ditado === g && ditar()); if (saiu || ditado !== 'abrindo') return g.cancelar(); ditado = g; falar('Ditando… Clique no lápis de novo para terminar.'); desenhar(); }
+      catch (e) { devolver(); falar(e.name === 'NotAllowedError' ? TROCA[0][1] : e.name === 'NotFoundError' ? TROCA[1][1] : e.message, 9000); }
+      return;
+    }
+    const g = ditado; ditado = 'escrevendo'; desenhar(); falar('Escrevendo…');
+    try {
+      sobrou ||= await g.parar(); const texto = await T.transcrever(ler('chave'), sobrou, ler('ditado')); if (ditado !== 'escrevendo') return; sobrou = null;
+      if (!texto) falar('Não ouvi nenhuma fala.', 5000); else if (T.escrever(texto)) falar('Pronto. Confira e envie.', 4000); else falar(await T.copiar(texto) ? 'A caixa do chat fechou. O texto está copiado: é só colar.' : texto, 12000);
+    } catch (e) { falar(sobrou ? `${e.message} O áudio está guardado: clique no lápis para tentar de novo, ou no X para descartar.` : e.message); } finally { if (ditado === 'escrevendo') devolver(); }
+  };
+  const largarDitado = () => { const g = ditado; sobrou = null; g?.cancelar?.(); devolver(); falar('Ditado descartado.', 3000); };
+
+  // ---- transcrição: a conversa inteira, para reler, copiar e salvar ----
+  let papel = null; const fecharPapel = () => { papel?.e.remove(); papel = null; };
+  const abrirPapel = () => {
+    if (papel) return fecharPapel();
+    const qual = novo('select', { 'aria-label': 'Conversa' }), corpo = novo('div', { className: 'lara-k-falas', tabIndex: 0 }), aviso = novo('span', { role: 'status' }), escolhida = () => T.lerTudo(ler).find((x) => String(x.quando) === qual.value); let certeza = false;
+    const b = (nome, onclick) => novo('button', { type: 'button', textContent: nome, onclick }), dizer = (t) => { aviso.textContent = t; };
+    const apagar = b('Apagar tudo', () => { if (!certeza) { certeza = true; apagar.textContent = 'Apagar mesmo?'; return; } por('transcricao', ''); certeza = false; apagar.textContent = 'Apagar tudo'; encher(); dizer('Apagado.'); });
+    const acoes = novo('div', { className: 'lara-k-linha' }, b('Copiar', async () => dizer(await T.copiar(T.emTexto(escolhida())) ? 'Copiado.' : 'O Kore não deixou copiar. Use Salvar.')), b('Salvar', () => { const x = escolhida(); T.salvar(`Lara ${new Date(x.quando).toLocaleString('sv').slice(0, 16).replace(':', 'h')}.txt`, T.emTexto(x)); }), apagar);
+    const mostrarFalas = () => { const x = escolhida(), noFim = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 40; corpo.replaceChildren(...(x ? x.falas.map((f) => novo('p', { 'data-quem': f.quem }, novo('b', { textContent: f.quem === 'lara' ? 'Lara' : 'Você' }), f.texto.trim())) : [novo('p', { textContent: 'Nada ainda. Converse com a Lara e a transcrição aparece aqui.' })])); if (noFim) corpo.scrollTop = corpo.scrollHeight; };
+    const encher = () => { const era = qual.value, naUltima = !qual.options.length || qual.selectedIndex === 0, todas = T.lerTudo(ler).reverse(); qual.replaceChildren(...todas.map((x) => novo('option', { value: String(x.quando), textContent: `${T.data(x.quando)} · ${x.titulo || 'Conversa'}` }))); if (!naUltima && todas.some((x) => String(x.quando) === era)) qual.value = era; qual.hidden = acoes.hidden = !todas.length; mostrarFalas(); };
+    qual.onchange = () => { corpo.scrollTop = 0; mostrarFalas(); dizer(''); };
+    const e = novo('section', { className: 'lara-k-papel', role: 'dialog', 'aria-label': 'Transcrição da Lara' }, novo('header', {}, novo('strong', { textContent: 'Transcrição' }), botao('fim', 'Fechar a transcrição', fecharPapel)), qual, corpo, acoes, aviso);
+    e.addEventListener('keydown', (t) => { if (t.key === 'Escape') { t.stopPropagation(); fecharPapel(); } }); papel = { e, encher }; document.body.append(e); encher(); corpo.scrollTop = corpo.scrollHeight; corpo.focus();
+  };
+
+  // ---- versão nova no repositório ----
+  let nova = ''; const procurarVersao = async () => { nova = await T.versaoNova(REPO, VERSAO); por('olhou', String(Date.now())); por('nova', nova); desenhar(); return nova; };
+
   // ---- o orbe por cima da janela ----
   const novo = (tipo, dados = {}, ...dentro) => { const e = document.createElement(tipo); for (const [k, v] of Object.entries(dados)) k.startsWith('on') || k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...dentro); return e; };
-  const ICONE = { mic: '<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>', mudo: '<path d="M9 6a3 3 0 0 1 6 0v5M9 9v2a3 3 0 0 0 4 2.8M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 3l16 18"/>', mais: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', fim: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  const ICONE = { mic: '<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>', mudo: '<path d="M9 6a3 3 0 0 1 6 0v5M9 9v2a3 3 0 0 0 4 2.8M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 3l16 18"/>', mais: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', fim: '<path d="M6 6l12 12M18 6L6 18"/>', lapis: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>', papel: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>' };
   const caixa = novo('div', { className: 'lara-k' }), fala = novo('div', { className: 'lara-k-fala', role: 'status', hidden: true }), botoes = novo('div', { className: 'lara-k-botoes' });
   const botao = (icone, titulo, onclick) => { const b = novo('button', { type: 'button', title: titulo, 'aria-label': titulo, onclick }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[icone]}</svg>`; return b; };
-  const bMudo = botao('mic', 'Desligar o microfone', () => { c?.lara.silenciar(); desenhar(); }), bMais = botao('mais', 'Ajustes da Lara', abrirAjustes), bFim = botao('fim', 'Encerrar a conversa', () => encerrar());
-  botoes.append(bMudo, bMais, bFim); caixa.append(fala); document.body.append(caixa);
+  const bMudo = botao('mic', 'Desligar o microfone', () => { c?.lara.silenciar(); desenhar(); }), bMais = botao('mais', 'Ajustes da Lara', abrirAjustes), bFim = botao('fim', 'Encerrar a conversa', () => (ditado || sobrou ? largarDitado() : encerrar())), bDitar = botao('lapis', 'Ditar', ditar), bPapel = botao('papel', 'Transcrição', abrirPapel);
+  botoes.append(bMudo, bDitar, bPapel, bMais, bFim); caixa.append(fala); document.body.append(caixa);
   const orbe = new LaraOrbe(caixa, null, { tema: ler('tema') || 'seda', tamanho: TAMANHOS[ler('tamanho')] || TAMANHOS.medio, clicar: false }); caixa.append(botoes); orbe.botao.style.cursor = 'pointer'; orbe.botao.title = 'Clique para conversar. Arraste para mudar de lugar';
   let some; const falar = (t = '', ms = 0) => { clearTimeout(some); fala.textContent = t; fala.hidden = !t; if (ms) some = setTimeout(() => falar(), ms); };
-  const desenhar = () => { const on = ativa(), mudo = on && c.lara.mudo; bMudo.hidden = bFim.hidden = !on; bMudo.setAttribute('aria-pressed', mudo); bMudo.title = mudo ? 'Ligar o microfone' : 'Desligar o microfone'; bMudo.setAttribute('aria-label', bMudo.title); bMudo.firstChild.innerHTML = ICONE[mudo ? 'mudo' : 'mic']; };
+  const nomear = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
+  const desenhar = () => { const on = ativa(), mudo = on && c.lara.mudo, dita = !!(ditado || sobrou); bMudo.hidden = !on || dita; bFim.hidden = !on && !dita; nomear(bFim, dita ? 'Descartar o ditado' : 'Encerrar a conversa');
+    bDitar.hidden = ler('ditado') === 'nao'; bDitar.setAttribute('aria-pressed', !!ditado); nomear(bDitar, ditado ? 'Terminar o ditado' : sobrou ? 'Tentar o ditado de novo' : 'Ditar'); bPapel.hidden = !ligado('transcrever'); caixa.toggleAttribute('data-dita', dita);
+    const tem = nova && ligado('avisar'); bMais.toggleAttribute('data-novo', !!tem); nomear(bMais, tem ? `Ajustes da Lara (saiu a versão ${nova})` : 'Ajustes da Lara');
+    bMudo.setAttribute('aria-pressed', mudo); bMudo.title = mudo ? 'Ligar o microfone' : 'Desligar o microfone'; bMudo.setAttribute('aria-label', bMudo.title); bMudo.firstChild.innerHTML = ICONE[mudo ? 'mudo' : 'mic']; };
   const mostrar = (sim) => { caixa.hidden = !sim; caixa.style.display = sim ? '' : 'none'; por('escondida', sim ? '' : '1'); painel?.escondida(); };
   /** Distância até o canto de baixo, à direita: assim ela não some quando a janela muda de tamanho. */
   let lugar = { x: 18, y: 84 }; try { const l = JSON.parse(ler('lugar')); if (Number.isFinite(l.x) && Number.isFinite(l.y)) lugar = l; } catch { /* primeira vez */ }
-  const situar = () => { const L = orbe.o.tamanho, x = Math.min(Math.max(lugar.x, 0), Math.max(0, innerWidth - L)), y = Math.min(Math.max(lugar.y, 0), Math.max(0, innerHeight - L - 16)); caixa.style.right = `${x}px`; caixa.style.bottom = `${y}px`; caixa.toggleAttribute('data-esquerda', innerWidth - x - L / 2 < innerWidth / 2); caixa.toggleAttribute('data-alto', innerHeight - y - L < 130); };
+  const situar = () => { const L = orbe.o.tamanho, sobra = Math.max(0, (166 - L) / 2), x = Math.min(Math.max(lugar.x, sobra), Math.max(sobra, innerWidth - L - sobra)), y = Math.min(Math.max(lugar.y, 0), Math.max(0, innerHeight - L - 16)); caixa.style.right = `${x}px`; caixa.style.bottom = `${y}px`; caixa.toggleAttribute('data-esquerda', innerWidth - x - L / 2 < innerWidth / 2); caixa.toggleAttribute('data-alto', innerHeight - y - L < 130); };
   const crescer = (t) => { por('tamanho', t); orbe.o.tamanho = TAMANHOS[t] || TAMANHOS.medio; orbe.botao.style.width = orbe.botao.style.height = `${orbe.o.tamanho}px`; situar(); };
   let pega = null, arrastou = false; const o = orbe.botao;
   o.addEventListener('pointerdown', (e) => { if (e.button) return; pega = { px: e.clientX, py: e.clientY, x: parseFloat(caixa.style.right), y: parseFloat(caixa.style.bottom) }; arrastou = false; o.setPointerCapture(e.pointerId); });
   o.addEventListener('pointermove', (e) => { if (!pega) return; const dx = e.clientX - pega.px, dy = e.clientY - pega.py; if (Math.hypot(dx, dy) > 5) arrastou = true; if (arrastou) { lugar = { x: pega.x - dx, y: pega.y - dy }; situar(); } });
   const solta = () => { if (pega && arrastou) { lugar = { x: parseFloat(caixa.style.right), y: parseFloat(caixa.style.bottom) }; por('lugar', JSON.stringify(lugar)); } pega = null; }; o.addEventListener('pointerup', solta); o.addEventListener('pointercancel', solta);
-  o.onclick = () => { if (arrastou) { arrastou = false; return; } if (!ativa()) conversar(); else if (c.lara.falando) { c.lara.calar(true); c.lara.situar(); } else encerrar(); };
-  addEventListener('resize', situar); situar(); desenhar(); if (ler('escondida')) mostrar(false);
+  o.onclick = () => { if (arrastou) { arrastou = false; return; } if (ditado) return; if (!ativa()) conversar(); else if (c.lara.falando) { c.lara.calar(true); c.lara.situar(); } else encerrar(); };
+  addEventListener('resize', situar); situar(); if (T.maior(ler('nova'), VERSAO)) nova = ler('nova'); desenhar(); if (ler('escondida')) mostrar(false);
+  const olharVersao = () => { if (ligado('avisar') && Date.now() - (+ler('olhou') || 0) > 12 * 3600000) procurarVersao().catch(() => {}); }, relogioVersao = setInterval(olharVersao, 3600000); olharVersao();
 
   // ---- a tela de ajustes, na Central de Plugins do Kore ----
   const modelos = async (chave) => {
@@ -129,9 +183,28 @@
     const arruma = () => { const tem = !!ler('chave'); chave.placeholder = tem ? 'Já guardada. Cole outra para trocar' : 'Cole a chave aqui'; apagar.hidden = lModelo.hidden = !tem; ver.textContent = caixa.hidden ? 'Mostrar o orbe' : 'Esconder o orbe'; };
     const temas = novo('div', { className: 'lara-k-linha' }, ...LaraOrbe.temas.map((t) => novo('button', { type: 'button', textContent: t.nome, 'data-tema': t.id, onclick: () => { por('tema', t.id); orbe.tema(t.id); marcar(); } }))), marcar = () => { for (const b of temas.children) b.setAttribute('aria-pressed', b.dataset.tema === orbe.o.tema); }; marcar();
     tamanho.onchange = () => crescer(tamanho.value);
+    const marca = (k, nome, dica, depois = desenhar) => { const i = novo('input', { type: 'checkbox', checked: ligado(k), onchange: () => { por(k, i.checked ? 'sim' : 'nao'); depois(); } }); return novo('label', { className: 'lara-k-marca' }, i, novo('span', {}, nome, novo('small', { textContent: dica }))); };
+    const ditados = lista([['exato', 'Ligado: palavra por palavra'], ['arrumado', 'Ligado: arruma o texto (tira repetição e "é…")'], ['nao', 'Desligado']], ler('ditado') || 'exato'); ditados.onchange = () => { if (ditado || sobrou) largarDitado(); por('ditado', ditados.value); desenhar(); };
+    const passos = novo('small'), copia = novo('button', { type: 'button', textContent: 'Copiar o endereço', onclick: async () => { copia.textContent = await T.copiar(REPO) ? 'Copiado' : REPO; } }), procura = novo('button', { type: 'button', textContent: 'Procurar versão nova', onclick: async () => { procura.disabled = true; passos.textContent = 'Procurando…'; try { await procurarVersao(); dizerVersao('Você já tem a última versão.'); } catch { passos.textContent = 'Não consegui olhar agora. Confira a internet e tente de novo.'; } finally { procura.disabled = false; } } });
+    const dizerVersao = (senao) => { copia.hidden = !nova; passos.textContent = nova ? `Saiu a versão ${nova}. Copie o endereço, clique em "+ Loja", cole em "Instalar via repositório" e clique em Instalar. Sua chave, seus ajustes e as transcrições continuam.` : senao; };
+    const versao = novo('fieldset', {}, novo('legend', { textContent: `Versão ${VERSAO}` }), passos, novo('div', { className: 'lara-k-linha' }, copia, procura, novo('a', { href: `${REPO}/blob/main/NOVIDADES.md`, target: '_blank', rel: 'noreferrer', textContent: 'O que mudou' })), marca('avisar', 'Avisar quando sair versão nova', 'Olha o GitHub até duas vezes por dia. Nunca instala sozinha.')); dizerVersao('');
+    const textos = novo('fieldset', {}, novo('legend', { textContent: 'Texto' }), marca('legenda', 'Legenda em cima do orbe', 'O que você e ela falam, na hora.', () => falar()), marca('transcrever', 'Guardar a transcrição das conversas', 'Vale a partir de agora e fica só neste computador. Aparece um botão embaixo do orbe para ler, copiar, salvar ou apagar.', () => { if (!ligado('transcrever')) fecharPapel(); desenhar(); }), linha('Ditado: sua fala vira texto na caixa do Kore', ditados), novo('small', { textContent: 'Estas opções valem na hora. O áudio do ditado vai para o Google, na sua chave.' }));
+    // microfone: escolher e testar
+    let teste = null; const mic = novo('select'), nivel = novo('div', { className: 'lara-k-nivel', hidden: true }, novo('i')), dica = novo('small'), testar = novo('button', { type: 'button', textContent: 'Testar o microfone' });
+    const listarMics = async () => { const ms = await T.microfones().catch(() => []), quer = ler('microfone'); mic.replaceChildren(opcao('', 'O padrão do computador'), ...ms.map((m, i) => opcao(m.deviceId, m.label || `Microfone ${i + 1}`))); mic.value = ms.some((m) => m.deviceId === quer) ? quer : ''; };
+    const pararTeste = () => { teste?.parar?.(); teste = null; nivel.hidden = true; testar.textContent = 'Testar o microfone'; };
+    const comecarTeste = async () => {
+      pararTeste(); const eu = teste = {}; let maior = 0, desde = Date.now(); testar.textContent = 'Parar o teste'; dica.textContent = 'Fale alguma coisa…';
+      try {
+        const m = await T.medir(mic.value, (n) => { if (teste !== m) return; nivel.firstChild.style.width = `${Math.round(n * 100)}%`; maior = Math.max(maior, n); if (maior > 0.08) dica.textContent = `Estou ouvindo pelo microfone "${m.nome}".`; else if (Date.now() - desde > 5000) dica.textContent = `Quase não chega som do microfone "${m.nome}". Escolha outro na lista, ou aumente o volume dele no Windows: Configurações → Sistema → Som → Entrada.`; });
+        if (teste !== eu) return m.parar(); teste = m; nivel.hidden = false; listarMics();
+      } catch (e) { if (teste === eu) { pararTeste(); dica.textContent = e.name === 'NotAllowedError' ? TROCA[0][1] : e.name === 'NotFoundError' ? TROCA[1][1] : e.message; } }
+    };
+    testar.onclick = () => { if (teste) { pararTeste(); dica.textContent = ''; } else comecarTeste(); }; mic.onchange = () => { por('microfone', mic.value); if (teste) comecarTeste(); else dica.textContent = ativa() ? 'Vale a partir da próxima conversa.' : ''; }; listarMics();
+    const somDele = novo('fieldset', {}, novo('legend', { textContent: 'Microfone' }), linha('Qual usar', mic), nivel, dica, novo('div', { className: 'lara-k-linha' }, testar));
     const guardar = novo('button', { type: 'submit', className: 'lara-k-forte', textContent: 'Guardar' });
     const f = novo('form', { className: 'lara-k-ajustes' }, linha('Chave do Gemini', chave), novo('small', {}, 'Crie em ', novo('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noreferrer', textContent: 'aistudio.google.com' }), '. Ela fica guardada só neste computador, junto dos dados do Kore. Quem cobra pela conversa é o Google.'),
-      lModelo, linha('Voz', voz), linha('Enquanto o Kore trabalha', narrar), linha('Tamanho do orbe', tamanho), novo('label', {}, 'Visual'), temas, novo('div', { className: 'lara-k-linha' }, guardar, ver, apagar), aviso);
+      lModelo, linha('Voz', voz), linha('Enquanto o Kore trabalha', narrar), linha('Tamanho do orbe', tamanho), novo('label', {}, 'Visual'), temas, novo('div', { className: 'lara-k-linha' }, guardar, ver, apagar), aviso, somDele, textos, versao);
     f.onsubmit = async (e) => {
       e.preventDefault(); const k = chave.value.trim(), nova = !!k; guardar.disabled = true; aviso.textContent = 'Conferindo…';
       try {
@@ -140,12 +213,12 @@
       } catch (x) { aviso.textContent = x.message; } finally { guardar.disabled = false; }
     };
     encher([]); arruma(); lugarDele.append(f); if (!ler('chave')) { aviso.textContent = 'Cole a chave do Gemini e clique em Guardar.'; chave.focus(); } if (ler('chave')) modelos(ler('chave')).then(encher).catch((e) => { aviso.textContent = e.message; });
-    painel = { narrar: (v) => { if (v) narrar.value = v; }, escondida: arruma }; return () => { painel = null; f.remove(); };
+    painel = { narrar: (v) => { if (v) narrar.value = v; }, escondida: arruma }; return () => { painel = null; pararTeste(); f.remove(); };
   };
   kore.registerPanel({ id: 'lara', title: 'Lara', subtitle: 'Assistente de voz que comanda o chat', badge: 'voz', render: ajustes });
 
   // ---- desativada ou removida na Central: some da janela na hora ----
-  const sair = () => { if (saiu) return; saiu = true; encerrar(); vigia.disconnect(); olho.disconnect(); batida?.terminate(); clearInterval(solto); clearTimeout(some); removeEventListener('resize', situar); orbe.destruir(); caixa.remove(); if (window.laraNoKore?.sair === sair) delete window.laraNoKore; };
+  const sair = () => { if (saiu) return; saiu = true; ditado?.cancelar?.(); ditado = null; fecharPapel(); clearInterval(relogioVersao); encerrar(); vigia.disconnect(); olho.disconnect(); batida?.terminate(); clearInterval(solto); clearTimeout(some); removeEventListener('resize', situar); orbe.destruir(); caixa.remove(); if (window.laraNoKore?.sair === sair) delete window.laraNoKore; };
   const olho = new MutationObserver(() => { if (!folha.textContent.includes('.lara-k')) sair(); }); if (folha) olho.observe(folha, { childList: true, characterData: true, subtree: true });
-  window.laraNoKore = { sair, versao: '1.0.0' };
+  window.laraNoKore = { sair, versao: VERSAO };
 })();

@@ -2,9 +2,9 @@
 .lara-k { position: fixed; z-index: 2147483000; display: grid; justify-items: center; pointer-events: none; user-select: none; }
 .lara-k .lara-orbe { pointer-events: auto; touch-action: none; }
 .lara-k .lara-orbe:focus-visible { outline: 2px solid #a99bff; outline-offset: -14px; }
-.lara-k-botoes { display: flex; gap: 5px; margin-top: -14px; pointer-events: auto; opacity: .55; transition: opacity .15s; }
-.lara-k:hover .lara-k-botoes, .lara-k-botoes:focus-within, .lara-k[data-ativa] .lara-k-botoes { opacity: 1; }
-.lara-k-botoes button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid #ffffff26; background: #17172af2; color: #eceaf8; cursor: pointer; }
+.lara-k-botoes { display: flex; width: 0; justify-content: center; gap: 5px; margin-top: -14px; pointer-events: auto; opacity: .55; transition: opacity .15s; }
+.lara-k:hover .lara-k-botoes, .lara-k-botoes:focus-within, .lara-k[data-ativa] .lara-k-botoes, .lara-k[data-dita] .lara-k-botoes { opacity: 1; }
+.lara-k-botoes button { position: relative; flex: none; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid #ffffff26; background: #17172af2; color: #eceaf8; cursor: pointer; }
 .lara-k-botoes button:hover { background: #34345a; }
 .lara-k-botoes button[aria-pressed=true] { background: #8c2338; }
 .lara-k-botoes svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -14,6 +14,7 @@
 .lara-k-ajustes { display: grid; gap: 14px; max-width: 460px; margin: 0 auto; padding: 8px 4px 20px; font-size: 14px; line-height: 1.5; color: inherit; }
 .lara-k-ajustes label { display: grid; gap: 5px; }
 .lara-k-ajustes small { opacity: .7; }
+.lara-k-ajustes small:empty { display: none; }
 .lara-k-ajustes a { color: inherit; text-decoration: underline; }
 .lara-k-ajustes input, .lara-k-ajustes select { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 11px; border-radius: 10px; border: 1px solid #45456e; background: #0c0c18; color: #eceaf8; }
 .lara-k-linha { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -22,3 +23,25 @@
 .lara-k-ajustes button.lara-k-forte { background: #6a4dff; border-color: #6a4dff; color: #fff; }
 .lara-k-ajustes [role=status] { min-height: 1.5em; font-weight: 600; }
 .lara-k [hidden], .lara-k-ajustes [hidden] { display: none !important; }
+.lara-k-botoes button[data-novo]::after { content: ""; position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: #35d6a4; }
+.lara-k-ajustes fieldset { display: grid; gap: 12px; margin: 6px 0 0; padding: 14px; border: 1px solid #45456e; border-radius: 12px; min-width: 0; }
+.lara-k-ajustes legend { padding: 0 6px; font-weight: 600; }
+.lara-k-ajustes .lara-k-marca { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.lara-k-ajustes .lara-k-marca input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: #6a4dff; }
+.lara-k-marca span { display: grid; }
+.lara-k-ajustes fieldset a { align-self: center; }
+.lara-k-papel { position: fixed; z-index: 2147483001; inset: 0; margin: auto; width: min(560px, calc(100vw - 40px)); height: min(560px, calc(100vh - 80px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 16px; border: 1px solid #ffffff26; background: #0e0e1a; color: #f3f1ff; font-size: 14px; line-height: 1.5; box-shadow: 0 18px 60px #000a; }
+.lara-k-papel header { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+.lara-k-papel button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid #45456e; background: #1a1a30; color: #eceaf8; cursor: pointer; }
+.lara-k-papel button:hover { border-color: #8f7bff; background: #29234f; }
+.lara-k-papel header button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.lara-k-papel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.lara-k-papel select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #45456e; background: #0c0c18; color: #eceaf8; max-width: 100%; }
+.lara-k-falas { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; user-select: text; outline: none; }
+.lara-k-falas p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.lara-k-falas b { display: block; font-size: 12px; color: #b3a8ff; }
+.lara-k-falas p[data-quem=pessoa] b { color: #6fd6ea; }
+.lara-k-papel [role=status] { min-height: 1.5em; font-size: 13px; opacity: .8; }
+.lara-k-papel [hidden] { display: none !important; }
+.lara-k-nivel { height: 10px; border-radius: 5px; background: #45456e66; overflow: hidden; }
+.lara-k-nivel i { display: block; width: 0; height: 100%; border-radius: 5px; background: #35d6a4; transition: width .08s linear; }

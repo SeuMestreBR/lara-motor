@@ -43,20 +43,42 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 
 Quando o Kore faz uma pergunta, ela lê para você e leva a sua resposta. **Pedido de permissão ela não aprova**: isso continua sendo você, na tela.
 
-Clicar no orbe enquanto ela fala faz ela calar; em silêncio, encerra a conversa. Arraste para mudar de lugar. Embaixo do orbe: microfone, ajustes e encerrar.
+Clicar no orbe enquanto ela fala faz ela calar; em silêncio, encerra a conversa. Arraste para mudar de lugar. Embaixo do orbe: microfone, ditado, transcrição (se ligada), ajustes e encerrar.
 
-São quatro visuais: Seda, Oceano, Brasa e Cristal.
+## Ditar
+
+O lápis embaixo do orbe transforma a sua fala em texto na caixa do Kore. Clique, fale, clique de novo. **Nada é enviado sozinho**: você confere e envia.
+
+Nos ajustes você escolhe *palavra por palavra*, *texto arrumado* (tira "é…", repetições e correções no meio da frase) ou *desligado*. Cada ditado vai até 10 minutos. Enquanto você dita, a Lara não ouve. O áudio vai para o Google, na sua chave.
+
+## Transcrição
+
+Guarda a conversa inteira com a Lara, para reler, copiar, salvar em arquivo ou apagar. **Vem desligada**: ligue nos ajustes, em **Texto**. Fica só no seu computador, e as conversas mais antigas saem quando enche.
+
+![Tela da transcrição, com a conversa e os botões Copiar, Salvar e Apagar tudo](imagens/transcricao.jpg)
+
+A legenda em cima do orbe também pode ser ligada e desligada ali.
+
+![Ajustes de texto e de versão: legenda, transcrição, ditado e aviso de versão nova](imagens/opcoes.jpg)
+
+## Visual
+
+Seda, Oceano, Brasa e Cristal.
 
 ![Os quatro orbes: Seda, Oceano, Brasa e Cristal](imagens/orbes.jpg)
 
-**Atualizar:** instale de novo pelo mesmo endereço. **Desativar ou remover:** Loja de plugins → **Plugins instalados**.
+## Atualizar e remover
 
-**Sua chave:** fica guardada só no seu computador, nos dados do Kore. Outros plugins instalados nele também conseguem ler, então instale só plugins em que confia.
+A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins sozinho: quando sai uma versão nova, a Lara põe uma bolinha verde no botão de ajustes. Para atualizar, **instale de novo pelo mesmo endereço**. A chave, os ajustes e as transcrições continuam. O que mudou em cada uma: [NOVIDADES.md](NOVIDADES.md).
+
+**Desativar ou remover:** Loja de plugins → **Plugins instalados**.
+
+**Sua chave e as transcrições** ficam só no seu computador, nos dados do Kore. Outros plugins instalados nele também conseguem ler, então instale só plugins em que confia.
 
 **Não deu certo?**
 
 - *O orbe não apareceu:* veja em **Plugins instalados** se a Lara está ativa e clique em **Recarregar plugins**.
-- *Ela não ouve:* no Windows, **Configurações → Privacidade → Microfone** precisa estar liberado para aplicativos da área de trabalho.
+- *Ela fala, mas não ouve você:* nos ajustes, em **Microfone**, clique em **Testar o microfone** e fale. Se a barra não mexer, escolha outro na lista. Se nenhum funcionar, no Windows, **Configurações → Privacidade → Microfone** precisa estar liberado para aplicativos da área de trabalho.
 - *Diz que a chave não serve:* copie de novo no site do Google, sem espaço no começo ou no fim.
 
 ## Usar no OpenCode Desktop (o oficial)

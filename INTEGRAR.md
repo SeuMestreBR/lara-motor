@@ -153,9 +153,12 @@ Feito e testado com o OpenCode **2.6.7** (a parte de tela dele ainda é experime
 
 O Kore nasceu do OpenCode, mas os plugins são outros: rodam dentro da própria janela e são três arquivos na **raiz do repositório**, `kore.json`, `index.js` e `style.css`. O passo a passo de quem usa está no `LEIA-ME.md`.
 
-- `index.js` é montado, não se edita. É a soma, nesta ordem, de `lara.js`, `orbe.js`, `opencode/lara/conversa.js`, `opencode/lara/pedidos.js` (nestes dois, "OpenCode" vira "Kore") e `kore/janela.js`:
-  `(cat lara.js orbe.js; sed 's/OpenCode/Kore/g' opencode/lara/conversa.js opencode/lara/pedidos.js; cat kore/janela.js) > index.js`
+- `index.js` é montado, não se edita. É a soma, nesta ordem, de `lara.js`, `orbe.js`, `opencode/lara/conversa.js`, `opencode/lara/pedidos.js` (nestes dois, "OpenCode" vira "Kore"), `kore/texto.js` e `kore/janela.js`:
+  `(cat lara.js orbe.js; sed 's/OpenCode/Kore/g' opencode/lara/conversa.js opencode/lara/pedidos.js; cat kore/texto.js kore/janela.js) > index.js`
+- Troque `__VERSAO__` e `__REPO__`, em `janela.js`, pela `version` e pelo `repo` do `kore.json`. É por eles que a Lara mostra a versão e avisa quando o `kore.json` do repositório tem uma maior. **Suba a `version` a cada mudança publicada** e escreva em `NOVIDADES.md`.
 - `kore/janela.js` — orbe, ajustes e a conversa com o chat. O microfone e o som são os do navegador da janela, com cancelamento de eco.
+- `kore/texto.js` — ditado (grava, transcreve com `gemini-transcribe-1` e escreve na caixa do Kore, sem enviar), transcrição guardada e aviso de versão. A caixa é achada por `[data-component="composer-editor"]`.
+- O Kore não atualiza plugin instalado por endereço. Instalar de novo por cima funciona: a janela troca a versão na hora e os ajustes ficam.
 - O Kore troca o `id` do plugin pelo **nome do repositório**. Não conte com o `id` do `kore.json`.
 - O chat atende em `127.0.0.1`, numa porta que muda. O plugin descobre a porta vendo com quem a janela conversa; a senha é a própria janela que põe.
 - A conversa aberta vem da aba marcada no alto da janela. Se uma versão nova do Kore mudar isso, a Lara passa a usar a conversa mais recente: ajuste `naTela` e `levar`.
