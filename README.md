@@ -42,6 +42,7 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 
 - *"Cria uma página de contato e coloca no menu"*: ela manda para o chat e vai contando os passos
 - *"Como está indo?"* · *"Para"* · *"Fica quieta até terminar"*
+- Se o Kore chamar ajudantes (subagentes), ela acompanha também o que eles fazem. Num passo demorado, avisa a cada 40 segundos que ele continua trabalhando
 - *"Abre uma sessão nova e cria a página de contato"*: a nova já começa com o pedido, e a anterior continua o que estava fazendo
 - *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
 - *"Primeiro só planeja"* · *"Pode executar"*

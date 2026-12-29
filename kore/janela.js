@@ -37,7 +37,7 @@
     location: { directory },
     permission: { list: async ({ sessionID }) => (await api('GET', s(sessionID, '/permission'))).data },
     session: {
-      list: ({ limit }) => recentes(directory, limit),
+      list: ({ limit, parentID }) => (parentID ? api('GET', `/api/session?${new URLSearchParams({ parentID, limit })}`) : recentes(directory, limit)),
       get: async ({ sessionID }) => (await api('GET', s(sessionID))).data,
       context: async ({ sessionID }) => (await api('GET', s(sessionID, '/context'))).data,
       prompt: ({ sessionID, text }) => api('POST', s(sessionID, '/prompt'), { text }),
@@ -60,7 +60,10 @@
     const m = onde.match(/\/server\/([^/]+)\/session\/([^/?#]+)/); if (m) { servidor = m[1]; return decodeURIComponent(m[2]); } return /draft/.test(onde) ? RASCUNHO : '';
   };
   const levar = (id) => {
-    if (naTela() === id) return; const a = document.createElement('a'); a.href = `/server/${servidor}/session/${encodeURIComponent(id)}`; a.hidden = true;
+    if (naTela() !== id) irPara(`/server/${servidor}/session/${encodeURIComponent(id)}`);
+  };
+  const irPara = (href) => {
+    const a = document.createElement('a'); a.href = href; a.hidden = true;
     const segura = (e) => { if (e.target === a) e.preventDefault(); }; window.addEventListener('click', segura); document.body.append(a); a.click(); a.remove(); window.removeEventListener('click', segura); // se o Kore não tratar o link, a janela não sai do lugar
   };
 
@@ -175,7 +178,7 @@
   // ---- telas do Kore que ela abre quando a pessoa pede; mexer no que está nelas é com a pessoa ----
   const TELAS = { loja_de_plugins: 'plugins', plugins_instalados: '', ajustes_da_lara: '', voltar_para_a_conversa: '', configuracoes_gerais: 'general', aparencia: 'appearance', ajustes_do_kore: 'kore', skills: 'skills', notificacoes: 'notifications', atalhos_do_teclado: 'shortcuts', provedores_de_ia: 'providers', modelos_de_ia: 'models', extensoes_e_mcp: 'extensions', projetos: 'projects', servidores: 'servers', sobre_o_kore: 'about' };
   const central = () => document.querySelector('.kore-hub-modal'), fecharCentral = async () => { if (!central()) return; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ate(() => !central(), 1500); }; // ela ficaria por cima
-  const abrirAba = (aba) => { const a = document.createElement('a'); a.href = `/settings?tab=${aba}`; document.body.append(a); a.click(); a.remove(); };
+  const abrirAba = (aba) => irPara(`/settings?tab=${aba}`);
   const abrirTela = async (tela) => {
     if (tela === 'ajustes_da_lara') { abrirAjustes(); return !!await ate(() => painel, 5000); }
     if (tela === 'plugins_instalados') { kore.openHub(); return !!await ate(central, 5000); }

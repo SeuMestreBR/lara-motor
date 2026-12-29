@@ -351,7 +351,7 @@
     set ocupada(v) { this.esperando = !!v; if (v) this.ocupadaDesde = Date.now(); }
     get livre() {
       const agora = Date.now(); if (!this.pronta || this.despedida || this.falando || this.ocupada || this.emAcao || this.segurando || agora < this.respostaAte) return false;
-      if (this.pessoaFala) return !this.o.som && agora - this.falaDesde > 45000 && this.entendeu < this.falaDesde; // tanto tempo de "fala" sem o Google entender uma palavra é música ou máquina ligada
+      if (this.pessoaFala) return !this.o.som && agora - Math.max(this.falaDesde, this.entendeu) > 30000; // tanto tempo de "fala" sem o Google entender mais nenhuma palavra é música ou máquina ligada
       return agora - this.ultimaVoz > 700 && !this.escuta.altos.some(Boolean);
     }
     escoar() {
@@ -534,7 +534,7 @@
 // Aqui não há chave, som nem tela: só as ações, o que ela conta sozinha e em qual conversa está trabalhando.
 (() => {
   'use strict';
-  const RITMO = 1500, PRIMEIRO = 5000, ENTRE = 14000; // de quanto em quanto tempo olha o Kore; quando começa a narrar; respiro entre uma narração e outra
+  const RITMO = 1500, PRIMEIRO = 5000, ENTRE = 14000, CALADA = 40000, LEMBRAR = 60000; // de quanto em quanto tempo olha o Kore; quando começa a narrar; respiro entre uma narração e outra; sem novidade nenhuma, o máximo que ela fica quieta; lembrar que ele espera a pessoa
 
   /** acoes: outras coisas que ela pode fazer neste programa; sobre: o que ela precisa saber para usá-las. pedir(nome, dados) fala com o Kore. mostrar(conversa, pasta) leva a tela até ela. */
   const montarConversa = ({ Lara, pedir: levar, inicio, opcoes = {}, acoes = {}, sobre = '', mostrar = () => {}, aoTrocar = () => {}, espera = (ms) => new Promise((r) => setTimeout(r, ms)) }) => {
@@ -546,7 +546,7 @@
     };
     const olhando = new Map(); let listadas = [];
     const olhar = () => { if (!olhando.has(eu.conversa)) olhando.set(eu.conversa, { pasta: eu.pasta, desde: 0 }); return olhando.get(eu.conversa); };
-    const comecou = (desde) => Object.assign(olhar(), { trabalhando: true, desde, narrou: 0, contados: 0 });
+    const comecou = (desde) => Object.assign(olhar(), { trabalhando: true, desde, inicio: desde, narrou: 0, parou: 0, vistos: new Set() });
     /** Passa a trabalhar em outra conversa. A anterior continua sendo olhada até terminar. */
     const trocar = (c, daTela = false) => {
       if (c.conversa === eu.conversa && !eu.vazia) return; // vazia: a tela está numa conversa nova, sem nada
@@ -599,16 +599,20 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
       const antes = { ...v }; Object.assign(v, { fim: s.fim, autorizacoes: s.autorizacoes, perguntas: s.perguntas.map((p) => p.id) });
       if (id === eu.conversa) eu.titulo = s.titulo;
       if (antes.desde && antes.trabalhando && !s.trabalhando && s.fim < antes.desde) { if (agora - antes.desde > 20000) v.trabalhando = false; return; } // o pedido acabou de sair e ainda não começou
+      if (s.trabalhando) v.parou = 0; else if (antes.trabalhando && agora - (v.parou ||= agora) < 2500) return; // quando um ajudante acaba, a conversa principal leva um instante para voltar
       v.trabalhando = s.trabalhando;
-      if (s.trabalhando && !antes.trabalhando) Object.assign(v, { desde: agora, narrou: 0, contados: 0 }); // a pessoa mandou pelo teclado
+      if (s.trabalhando && !antes.trabalhando) Object.assign(v, { desde: agora, inicio: agora, narrou: 0, vistos: new Set() }); // a pessoa mandou pelo teclado
       if (s.autorizacoes > (antes.autorizacoes || 0)) lara.contar(() => v.autorizacoes && `O Kore está esperando uma autorização${onde()}. Peça para a pessoa olhar a tela dele.`, { chave: `autorizacao:${id}` });
       const novas = s.perguntas.filter((p) => !antes.perguntas?.includes(p.id)); if (novas.length) lara.contar(() => novas.some((p) => v.perguntas.includes(p.id)) && `O Kore fez uma pergunta${onde()} e está esperando. Leia para a pessoa, com as opções:\n${JSON.stringify(novas.map(({ id: _, ...p }) => p))}`);
-      if (antes.trabalhando && !s.trabalhando) { lara.esquecer(`passos:${id}`); if (!daTela) olhando.delete(id); const r = await pedir('andamento', { conversa: id, pasta: v.pasta, sozinha: true }).catch(() => null); if (r) lara.contar(() => `O Kore terminou${onde()}. Conte em poucas palavras o resultado:\n${JSON.stringify(r)}`); return; }
+      if (antes.trabalhando && !s.trabalhando) { lara.esquecer(`passos:${id}`); if (!daTela) olhando.delete(id); const r = await pedir('andamento', { conversa: id, pasta: v.pasta, sozinha: true }).catch(() => null); lara.contar(() => `O Kore terminou${onde()}. ${r ? `Conte em poucas palavras o resultado:\n${JSON.stringify(r)}` : 'Não consegui ler o resultado agora: avise que terminou e que está na tela.'}`); return; }
       if (!s.trabalhando) { if (!daTela) olhando.delete(id); return; }
+      // parado esperando a pessoa: ela pode não ter ouvido ou visto. Lembra até três vezes, de minuto em minuto
+      if (!s.autorizacoes && !s.perguntas.length) v.espera = 0; else if (daTela) { if (!v.espera) Object.assign(v, { espera: agora, lembretes: 0 }); else if (v.lembretes < 3 && agora - v.espera > LEMBRAR) { v.espera = agora; v.lembretes++; lara.contar(() => v.espera && `O Kore continua parado, esperando ${v.autorizacoes ? 'a pessoa autorizar na tela dele' : 'a resposta da pergunta que ele fez'}. Lembre a pessoa em uma frase curta.`, { chave: `lembrete:${id}`, passageira: true }); } }
       if (!daTela || eu.narrar !== 'passos' || s.autorizacoes || s.perguntas.length || agora - (v.preparou || 0) < 3000 || agora - v.desde < PRIMEIRO || agora - v.narrou < ENTRE) return;
-      const { passos } = await pedir('passos', { conversa: id, pasta: v.pasta }), feitos = passos.slice(v.contados); if (!feitos.length) return;
+      const { passos } = await pedir('passos', { conversa: id, pasta: v.pasta }).catch(() => ({ passos: [] })), feitos = passos.filter((p) => !v.vistos.has(p.chave)); if (!feitos.length && agora - Math.max(v.narrou, v.desde) < CALADA) return;
+      const min = Math.floor((agora - v.inicio) / 60000), agoraFaz = feitos.length ? `O que ele fez agora:\n${feitos.slice(-8).map((p) => p.texto).join('\n')}` : `Nenhum passo novo desde a última vez${min ? `; já são ${min} min neste pedido` : ''}.${passos.length ? ` Continua em: ${passos.at(-1).texto}` : ' Ele ainda está pensando.'}`;
       // enquanto ela não consegue falar, o andamento guardado vai sendo trocado pelo mais novo
-      v.preparou = agora; const desde = v.desde; lara.contar(() => v.trabalhando && id === eu.conversa && !eu.vazia && eu.narrar === 'passos' && `O Kore ainda está trabalhando. O que ele fez agora:\n${feitos.slice(-8).join('\n')}\nDiga em UMA frase curta e natural o que ele está fazendo. Não repita o que já contou, não faça pergunta e não diga que terminou.`, { chave: `passos:${id}`, passageira: true }).then((foi) => { if (foi && v.desde === desde) { v.contados = passos.length; v.narrou = Date.now(); } });
+      v.preparou = agora; const desde = v.desde; lara.contar(() => v.trabalhando && id === eu.conversa && !eu.vazia && eu.narrar === 'passos' && `O Kore ainda está trabalhando. ${agoraFaz}\nDiga em UMA frase curta e natural o que ele está fazendo. Não repita o que já contou, não faça pergunta e não diga que terminou.`, { chave: `passos:${id}`, passageira: true }).then((foi) => { if (foi && v.desde === desde) { for (const p of passos) v.vistos.add(p.chave); v.narrou = Date.now(); } });
     };
     (async () => {
       for (;;) {
@@ -643,20 +647,22 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     if (id) { const s = await ctx.session.get({ sessionID: id }).catch(() => null); if (s) return s }
     return (await doProjeto(ctx))[0] || ctx.session.create({ title: "Conversa com a Lara" })
   }
+  /** Ajudantes que esta conversa chamou e ainda estão trabalhando. Enquanto isso a conversa principal aparece parada, mas o trabalho não acabou. */
+  const ajudantes = async (ctx, id) => ((await ctx.session.list({ parentID: id, limit: 20 }).catch(() => null))?.data || []).filter((s) => s.parentID === id && trabalhando(s)).sort((a, b) => (a.time?.created || 0) - (b.time?.created || 0))
   /** Os trechos de resposta desde o último pedido da pessoa. */
   async function doPedido(ctx, sessionID) {
     const ms = await ctx.session.context({ sessionID }), donos = ms.filter((m) => m.type === "user")
-    return { pedido: donos.at(-1)?.text, partes: ms.slice(ms.lastIndexOf(donos.at(-1)) + 1).filter((m) => m.type === "assistant").flatMap((m) => m.content || []) }
+    return { pedido: donos.at(-1)?.text, partes: ms.slice(ms.lastIndexOf(donos.at(-1)) + 1).filter((m) => m.type === "assistant").flatMap((m) => (m.content || []).map((p, i) => ({ ...p, chave: `${m.id}:${i}` }))) }
   }
   const FEITO = [[/^(read|list|ls)/, "leu"], [/^(edit|write|patch|apply|multiedit)/, "alterou"], [/^(bash|shell|exec|pty)/, "rodou no terminal"], [/^(grep|glob|search|codesearch)/, "procurou no projeto"], [/^web/, "consultou na internet"], [/^(task|agent|subagent)/, "chamou um ajudante para"], [/^todo/, "organizou a lista de tarefas"], [/^question/, "fez uma pergunta"]]
   /** Cada passo em uma linha que dá para contar em voz alta. */
-  const passos = (partes) => partes.map((p) => {
+  const passo = (p) => {
     if (p.type === "text") return p.text?.trim() ? `disse: ${corta(p.text, 300)}` : ""
     if (p.type !== "tool") return ""
     const nome = String(p.name || ""), e = p.state?.input && typeof p.state.input === "object" ? p.state.input : {}, arquivo = e.filePath || e.path || e.file
     const alvo = corta(e.description || (arquivo ? String(arquivo).split(/[\\/]/).pop() : "") || e.pattern || e.query || e.url || e.command || "", 120)
     return `${FEITO.find(([r]) => r.test(nome))?.[1] || `usou ${nome}`}${alvo ? ` ${alvo}` : ""}${p.state?.status === "error" ? " (deu erro)" : p.state?.status === "running" ? " (ainda fazendo)" : ""}`
-  }).filter(Boolean)
+  }, passos = (partes) => partes.map(passo).filter(Boolean)
 
   // ---- perguntas que o Kore faz no meio do trabalho ----
   const igual = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
@@ -672,14 +678,19 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
 
   async function resumo(ctx, s) {
     const { pedido, partes } = await doPedido(ctx, s.id), texto = partes.filter((p) => p.type === "text" && p.text?.trim()).map((p) => p.text.trim()), feitos = passos(partes.filter((p) => p.type === "tool"))
-    const esperando = (await ctx.permission.list({ sessionID: s.id }).catch(() => [])), ps = await perguntas(ctx, s.id)
-    return { conversa: s.title, trabalhando: trabalhando(s), ultimo_pedido: corta(pedido, 600), resposta: corta(texto.at(-1), 5000) || "(ainda sem resposta)", ...(feitos.length ? { passos_feitos: feitos.length, ultimos_passos: feitos.slice(-6) } : {}), ...(ps.length ? { perguntas_esperando_resposta: ps.map(contar).map(({ id, ...p }) => p) } : {}), ...(esperando.length ? { esperando_autorizacao: "O Kore está esperando a pessoa autorizar na tela dele." } : {}), ...(s.outcome && s.outcome !== "succeeded" && !trabalhando(s) ? { terminou_com: s.outcome } : {}) }
+    const esperando = [...(await ctx.permission.list({ sessionID: s.id }).catch(() => []))], ps = await perguntas(ctx, s.id), com = await ajudantes(ctx, s.id)
+    for (const x of com) esperando.push(...(await ctx.permission.list({ sessionID: x.id }).catch(() => [])))
+    return { conversa: s.title, trabalhando: trabalhando(s) || com.length > 0, ...(com.length ? { ajudantes_trabalhando: com.map((x) => x.title) } : {}), ultimo_pedido: corta(pedido, 600), resposta: corta(texto.at(-1), 5000) || "(ainda sem resposta)", ...(feitos.length ? { passos_feitos: feitos.length, ultimos_passos: feitos.slice(-6) } : {}), ...(ps.length ? { perguntas_esperando_resposta: ps.map(contar).map(({ id, ...p }) => p) } : {}), ...(esperando.length ? { esperando_autorizacao: "O Kore está esperando a pessoa autorizar na tela dele." } : {}), ...(s.outcome && s.outcome !== "succeeded" && !trabalhando(s) && !com.length ? { terminou_com: s.outcome } : {}) }
   }
 
   /** Cada pedido recebe ctx (session, permission e location.directory, como o Kore entrega aos plugins) e os dados. */
   const PEDIDOS = {
-    async situacao(ctx, b) { const s = await ctx.session.get({ sessionID: b.conversa }), p = (await ctx.permission.list({ sessionID: s.id }).catch(() => [])); return { titulo: s.title, trabalhando: trabalhando(s), fim: s.time?.idle || 0, autorizacoes: p.length, perguntas: (await perguntas(ctx, s.id)).map(contar) } },
-    async passos(ctx, b) { return { passos: passos((await doPedido(ctx, b.conversa)).partes) } },
+    async situacao(ctx, b) { const s = await ctx.session.get({ sessionID: b.conversa }), com = await ajudantes(ctx, s.id), p = (await Promise.all([s, ...com].map((x) => ctx.permission.list({ sessionID: x.id }).catch(() => [])))).flat(); return { titulo: s.title, trabalhando: trabalhando(s) || com.length > 0, fim: s.time?.idle || 0, autorizacoes: p.length, perguntas: (await perguntas(ctx, s.id)).map(contar) } },
+    /** Cada passo com uma chave que não muda, os dos ajudantes também: contar pela quantidade falha quando a lista encolhe (pedido novo no meio, conversa resumida). */
+    async passos(ctx, b) {
+      const de = async (id, quem = "") => (await doPedido(ctx, id)).partes.map((p) => ({ chave: p.chave, texto: passo(p) })).filter((x) => x.texto).map((x) => ({ ...x, texto: quem + x.texto }))
+      const com = await ajudantes(ctx, b.conversa); return { passos: [await de(b.conversa), ...(await Promise.all(com.map((x) => de(x.id, `o ajudante de "${corta(x.title, 60)}" `).catch(() => []))))].flat() }
+    },
     async enviar(ctx, b) { const t = String(b.pedido || "").trim(); if (!t) throw new Error("O pedido veio vazio."); await ctx.session.prompt({ sessionID: b.conversa, text: t.slice(0, 20000) }); return { ok: true, aviso: "Enviado. O resultado chega sozinho quando ele terminar: não invente nem espere calada." } },
     async andamento(ctx, b) { return resumo(ctx, await ctx.session.get({ sessionID: b.conversa })) },
     /** A resposta é da pessoa; a Lara só entrega. Autorizações (permission) não passam por aqui, de propósito. */
@@ -785,7 +796,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
 (() => {
   'use strict';
   const { Lara, LaraOrbe, montarConversa, laraPedidos } = window, { PEDIDOS } = laraPedidos, T = window.laraTexto;
-  const VERSAO = '1.1.6', REPO = 'https://github.com/SeuMestreBR/lara-motor', ENDERECO = `${REPO}/releases/latest/download/lara-motor.zip`; // ./pacote.sh põe aqui o que está no kore.json
+  const VERSAO = '1.1.7', REPO = 'https://github.com/SeuMestreBR/lara-motor', ENDERECO = `${REPO}/releases/latest/download/lara-motor.zip`; // ./pacote.sh põe aqui o que está no kore.json
   window.laraNoKore?.sair(); // versão nova por cima da antiga: a antiga desliga
   const GOOGLE = 'https://generativelanguage.googleapis.com';
   const TAMANHOS = { pequeno: 100, medio: 140, grande: 200 };
@@ -818,7 +829,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     location: { directory },
     permission: { list: async ({ sessionID }) => (await api('GET', s(sessionID, '/permission'))).data },
     session: {
-      list: ({ limit }) => recentes(directory, limit),
+      list: ({ limit, parentID }) => (parentID ? api('GET', `/api/session?${new URLSearchParams({ parentID, limit })}`) : recentes(directory, limit)),
       get: async ({ sessionID }) => (await api('GET', s(sessionID))).data,
       context: async ({ sessionID }) => (await api('GET', s(sessionID, '/context'))).data,
       prompt: ({ sessionID, text }) => api('POST', s(sessionID, '/prompt'), { text }),
@@ -841,7 +852,10 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
     const m = onde.match(/\/server\/([^/]+)\/session\/([^/?#]+)/); if (m) { servidor = m[1]; return decodeURIComponent(m[2]); } return /draft/.test(onde) ? RASCUNHO : '';
   };
   const levar = (id) => {
-    if (naTela() === id) return; const a = document.createElement('a'); a.href = `/server/${servidor}/session/${encodeURIComponent(id)}`; a.hidden = true;
+    if (naTela() !== id) irPara(`/server/${servidor}/session/${encodeURIComponent(id)}`);
+  };
+  const irPara = (href) => {
+    const a = document.createElement('a'); a.href = href; a.hidden = true;
     const segura = (e) => { if (e.target === a) e.preventDefault(); }; window.addEventListener('click', segura); document.body.append(a); a.click(); a.remove(); window.removeEventListener('click', segura); // se o Kore não tratar o link, a janela não sai do lugar
   };
 
@@ -956,7 +970,7 @@ Nunca diga que algo ficou pronto sem o Kore ter dito. Se ele estiver esperando a
   // ---- telas do Kore que ela abre quando a pessoa pede; mexer no que está nelas é com a pessoa ----
   const TELAS = { loja_de_plugins: 'plugins', plugins_instalados: '', ajustes_da_lara: '', voltar_para_a_conversa: '', configuracoes_gerais: 'general', aparencia: 'appearance', ajustes_do_kore: 'kore', skills: 'skills', notificacoes: 'notifications', atalhos_do_teclado: 'shortcuts', provedores_de_ia: 'providers', modelos_de_ia: 'models', extensoes_e_mcp: 'extensions', projetos: 'projects', servidores: 'servers', sobre_o_kore: 'about' };
   const central = () => document.querySelector('.kore-hub-modal'), fecharCentral = async () => { if (!central()) return; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await ate(() => !central(), 1500); }; // ela ficaria por cima
-  const abrirAba = (aba) => { const a = document.createElement('a'); a.href = `/settings?tab=${aba}`; document.body.append(a); a.click(); a.remove(); };
+  const abrirAba = (aba) => irPara(`/settings?tab=${aba}`);
   const abrirTela = async (tela) => {
     if (tela === 'ajustes_da_lara') { abrirAjustes(); return !!await ate(() => painel, 5000); }
     if (tela === 'plugins_instalados') { kore.openHub(); return !!await ate(central, 5000); }

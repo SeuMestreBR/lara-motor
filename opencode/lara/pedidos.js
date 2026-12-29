@@ -10,20 +10,22 @@
     if (id) { const s = await ctx.session.get({ sessionID: id }).catch(() => null); if (s) return s }
     return (await doProjeto(ctx))[0] || ctx.session.create({ title: "Conversa com a Lara" })
   }
+  /** Ajudantes que esta conversa chamou e ainda estão trabalhando. Enquanto isso a conversa principal aparece parada, mas o trabalho não acabou. */
+  const ajudantes = async (ctx, id) => ((await ctx.session.list({ parentID: id, limit: 20 }).catch(() => null))?.data || []).filter((s) => s.parentID === id && trabalhando(s)).sort((a, b) => (a.time?.created || 0) - (b.time?.created || 0))
   /** Os trechos de resposta desde o último pedido da pessoa. */
   async function doPedido(ctx, sessionID) {
     const ms = await ctx.session.context({ sessionID }), donos = ms.filter((m) => m.type === "user")
-    return { pedido: donos.at(-1)?.text, partes: ms.slice(ms.lastIndexOf(donos.at(-1)) + 1).filter((m) => m.type === "assistant").flatMap((m) => m.content || []) }
+    return { pedido: donos.at(-1)?.text, partes: ms.slice(ms.lastIndexOf(donos.at(-1)) + 1).filter((m) => m.type === "assistant").flatMap((m) => (m.content || []).map((p, i) => ({ ...p, chave: `${m.id}:${i}` }))) }
   }
   const FEITO = [[/^(read|list|ls)/, "leu"], [/^(edit|write|patch|apply|multiedit)/, "alterou"], [/^(bash|shell|exec|pty)/, "rodou no terminal"], [/^(grep|glob|search|codesearch)/, "procurou no projeto"], [/^web/, "consultou na internet"], [/^(task|agent|subagent)/, "chamou um ajudante para"], [/^todo/, "organizou a lista de tarefas"], [/^question/, "fez uma pergunta"]]
   /** Cada passo em uma linha que dá para contar em voz alta. */
-  const passos = (partes) => partes.map((p) => {
+  const passo = (p) => {
     if (p.type === "text") return p.text?.trim() ? `disse: ${corta(p.text, 300)}` : ""
     if (p.type !== "tool") return ""
     const nome = String(p.name || ""), e = p.state?.input && typeof p.state.input === "object" ? p.state.input : {}, arquivo = e.filePath || e.path || e.file
     const alvo = corta(e.description || (arquivo ? String(arquivo).split(/[\\/]/).pop() : "") || e.pattern || e.query || e.url || e.command || "", 120)
     return `${FEITO.find(([r]) => r.test(nome))?.[1] || `usou ${nome}`}${alvo ? ` ${alvo}` : ""}${p.state?.status === "error" ? " (deu erro)" : p.state?.status === "running" ? " (ainda fazendo)" : ""}`
-  }).filter(Boolean)
+  }, passos = (partes) => partes.map(passo).filter(Boolean)
 
   // ---- perguntas que o OpenCode faz no meio do trabalho ----
   const igual = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
@@ -39,14 +41,19 @@
 
   async function resumo(ctx, s) {
     const { pedido, partes } = await doPedido(ctx, s.id), texto = partes.filter((p) => p.type === "text" && p.text?.trim()).map((p) => p.text.trim()), feitos = passos(partes.filter((p) => p.type === "tool"))
-    const esperando = (await ctx.permission.list({ sessionID: s.id }).catch(() => [])), ps = await perguntas(ctx, s.id)
-    return { conversa: s.title, trabalhando: trabalhando(s), ultimo_pedido: corta(pedido, 600), resposta: corta(texto.at(-1), 5000) || "(ainda sem resposta)", ...(feitos.length ? { passos_feitos: feitos.length, ultimos_passos: feitos.slice(-6) } : {}), ...(ps.length ? { perguntas_esperando_resposta: ps.map(contar).map(({ id, ...p }) => p) } : {}), ...(esperando.length ? { esperando_autorizacao: "O OpenCode está esperando a pessoa autorizar na tela dele." } : {}), ...(s.outcome && s.outcome !== "succeeded" && !trabalhando(s) ? { terminou_com: s.outcome } : {}) }
+    const esperando = [...(await ctx.permission.list({ sessionID: s.id }).catch(() => []))], ps = await perguntas(ctx, s.id), com = await ajudantes(ctx, s.id)
+    for (const x of com) esperando.push(...(await ctx.permission.list({ sessionID: x.id }).catch(() => [])))
+    return { conversa: s.title, trabalhando: trabalhando(s) || com.length > 0, ...(com.length ? { ajudantes_trabalhando: com.map((x) => x.title) } : {}), ultimo_pedido: corta(pedido, 600), resposta: corta(texto.at(-1), 5000) || "(ainda sem resposta)", ...(feitos.length ? { passos_feitos: feitos.length, ultimos_passos: feitos.slice(-6) } : {}), ...(ps.length ? { perguntas_esperando_resposta: ps.map(contar).map(({ id, ...p }) => p) } : {}), ...(esperando.length ? { esperando_autorizacao: "O OpenCode está esperando a pessoa autorizar na tela dele." } : {}), ...(s.outcome && s.outcome !== "succeeded" && !trabalhando(s) && !com.length ? { terminou_com: s.outcome } : {}) }
   }
 
   /** Cada pedido recebe ctx (session, permission e location.directory, como o OpenCode entrega aos plugins) e os dados. */
   const PEDIDOS = {
-    async situacao(ctx, b) { const s = await ctx.session.get({ sessionID: b.conversa }), p = (await ctx.permission.list({ sessionID: s.id }).catch(() => [])); return { titulo: s.title, trabalhando: trabalhando(s), fim: s.time?.idle || 0, autorizacoes: p.length, perguntas: (await perguntas(ctx, s.id)).map(contar) } },
-    async passos(ctx, b) { return { passos: passos((await doPedido(ctx, b.conversa)).partes) } },
+    async situacao(ctx, b) { const s = await ctx.session.get({ sessionID: b.conversa }), com = await ajudantes(ctx, s.id), p = (await Promise.all([s, ...com].map((x) => ctx.permission.list({ sessionID: x.id }).catch(() => [])))).flat(); return { titulo: s.title, trabalhando: trabalhando(s) || com.length > 0, fim: s.time?.idle || 0, autorizacoes: p.length, perguntas: (await perguntas(ctx, s.id)).map(contar) } },
+    /** Cada passo com uma chave que não muda, os dos ajudantes também: contar pela quantidade falha quando a lista encolhe (pedido novo no meio, conversa resumida). */
+    async passos(ctx, b) {
+      const de = async (id, quem = "") => (await doPedido(ctx, id)).partes.map((p) => ({ chave: p.chave, texto: passo(p) })).filter((x) => x.texto).map((x) => ({ ...x, texto: quem + x.texto }))
+      const com = await ajudantes(ctx, b.conversa); return { passos: [await de(b.conversa), ...(await Promise.all(com.map((x) => de(x.id, `o ajudante de "${corta(x.title, 60)}" `).catch(() => []))))].flat() }
+    },
     async enviar(ctx, b) { const t = String(b.pedido || "").trim(); if (!t) throw new Error("O pedido veio vazio."); await ctx.session.prompt({ sessionID: b.conversa, text: t.slice(0, 20000) }); return { ok: true, aviso: "Enviado. O resultado chega sozinho quando ele terminar: não invente nem espere calada." } },
     async andamento(ctx, b) { return resumo(ctx, await ctx.session.get({ sessionID: b.conversa })) },
     /** A resposta é da pessoa; a Lara só entrega. Autorizações (permission) não passam por aqui, de propósito. */

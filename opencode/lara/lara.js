@@ -349,7 +349,7 @@
     set ocupada(v) { this.esperando = !!v; if (v) this.ocupadaDesde = Date.now(); }
     get livre() {
       const agora = Date.now(); if (!this.pronta || this.despedida || this.falando || this.ocupada || this.emAcao || this.segurando || agora < this.respostaAte) return false;
-      if (this.pessoaFala) return !this.o.som && agora - this.falaDesde > 45000 && this.entendeu < this.falaDesde; // tanto tempo de "fala" sem o Google entender uma palavra é música ou máquina ligada
+      if (this.pessoaFala) return !this.o.som && agora - Math.max(this.falaDesde, this.entendeu) > 30000; // tanto tempo de "fala" sem o Google entender mais nenhuma palavra é música ou máquina ligada
       return agora - this.ultimaVoz > 700 && !this.escuta.altos.some(Boolean);
     }
     escoar() {

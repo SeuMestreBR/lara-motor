@@ -2,6 +2,14 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.1.7 — 28/12/2026
+
+- **Não fica mais muda no meio do trabalho:** ela acompanha também os ajudantes (subagentes) que o Kore chama em segundo plano, e só diz que terminou quando todos terminaram.
+- Pedido novo no meio do trabalho ou conversa longa resumida pelo Kore não param mais a narração.
+- **Passo demorado:** sem novidade por 40 segundos, ela avisa que o Kore continua trabalhando e em quê.
+- **Kore esperando você:** autorização pedida por um ajudante também é avisada, e ela lembra até três vezes, de minuto em minuto.
+- Música ou barulho contínuo depois da sua fala não segura mais os avisos dela.
+
 ## 1.1.6 — 28/12/2026
 
 - **Abre as telas do Kore por voz:** *"abre a aba plugins"*, *"abre os plugins instalados"*, *"abre os modelos"*, *"abre os seus ajustes"*, *"volta para a conversa"*. Ela só abre a tela: instalar, ligar, remover e mudar o que está nela continua sendo com você.
