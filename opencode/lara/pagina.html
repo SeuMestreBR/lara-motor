@@ -12,7 +12,7 @@ form{display:grid;gap:10px;width:min(440px,100%);background:#14142a;border:1px s
 <form id="fAjustes" hidden><b>Ajustes da Lara</b>
 <label>Chave do Gemini<input id="chave" type="password" autocomplete="off" placeholder="Cole a chave aqui"></label><small>Crie de graça em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com</a>. Ela fica guardada só neste computador. Quem cobra pela conversa é o Google.</small>
 <label id="lModelo">Modelo Gemini Live<select id="modelo"></select></label><label>Voz<select id="voz"></select></label>
-<label>Enquanto o OpenCode trabalha<select id="narrar"><option value="passos">Ela vai contando os passos</option><option value="final">Ela fica quieta e avisa quando terminar</option></select></label>
+<label>Enquanto o OpenCode trabalha<select id="narrar"><option value="passos">Ela conversa sem parar</option><option value="calma">Ela conta de vez em quando (gasta menos)</option><option value="final">Ela fica quieta e avisa quando terminar</option></select></label>
 <div class="linha"><button class="b">Guardar</button><button class="b" type="button" id="esquecer" hidden>Apagar a chave</button><button class="b" type="button" id="voltar" hidden>Fechar ajustes</button></div></form>
 <div id="estado" role="status"></div>
 <div class="linha" id="temas"></div><div class="linha"><button class="b" id="solta" hidden>⧉ Deixar por cima de tudo</button><button class="b" id="mudo" aria-pressed="false" hidden>🎙 Desligar microfone</button><button class="b" id="ajustar">⚙ Ajustes</button></div>

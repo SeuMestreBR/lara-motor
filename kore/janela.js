@@ -77,7 +77,7 @@
     if (nome === 'chave') return { chave: ler('chave') };
     if (nome === 'guardar-ajustes') { if (b.narrar) por('narrar', b.narrar); painel?.narrar(b.narrar); return {}; }
     if (naTela() === RASCUNHO && c) { if (nome === 'nova' && !String(b.pedido || '').trim()) return { aviso: 'A tela já está numa conversa nova e vazia. Mande o pedido com enviar_pedido.' }; if (nome === 'enviar' || nome === 'nova') { if (seguindo) await new Promise((r) => esperas.push([Date.now() + 400, r])); seguindo = true; try { return await enviarNaNova(b.pedido); } finally { seguindo = false; } } /* seguindo: a troca de tela é minha, não da pessoa */ if (['andamento', 'modo', 'responder'].includes(nome) && b.conversa === c.eu.conversa && c.eu.vazia && !b.sozinha) throw new Error('A conversa aberta na tela é nova e está vazia. Mande o primeiro pedido com enviar_pedido, ou use abrir_conversa para voltar à anterior.'); }
-    const r = await PEDIDOS[nome](chat(b.pasta), b); if ((nome === 'enviar' || (nome === 'nova' && b.pedido)) && !r.erro) falar('✓ Pedido enviado ao Kore', 5000); // isto quem escreve é o programa, não ela
+    const r = await PEDIDOS[nome](chat(b.pasta), b); if ((nome === 'enviar' || (nome === 'nova' && b.pedido)) && !r.erro) chegou(); // isto quem escreve é o programa, não ela
     return nome === 'enviar' && !naTela() ? { ...r, tela: 'Essa conversa não está na tela agora. Diga em qual conversa mandou e ofereça voltar para ela.' } : r;
   };
   const ate = async (f, ms) => { const fim = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > fim) return v; await new Promise((r) => esperas.push([Date.now() + 100, r])); } };
@@ -86,9 +86,10 @@
     const texto = String(pedido || '').trim(), caixa = T.caixaDoChat(); if (!texto) throw new Error('O pedido veio vazio.');
     if (!caixa) throw new Error('A conversa nova ainda está abrindo. Tente de novo.'); if (caixa.innerText.trim()) throw new Error('A pessoa já tem um texto escrito na caixa da conversa nova. Peça para ela enviar ou apagar.');
     T.escrever(texto); const enviar = await ate(() => { const b = [...document.querySelectorAll('[data-action="composer-submit"]')].find((x) => x.getClientRects().length); return b && !b.disabled && b; }, 3000);
-    if (!enviar) throw new Error('Escrevi o pedido na caixa, mas o Kore não deixou enviar. Peça para a pessoa conferir o modelo escolhido e enviar.'); enviar.click(); falar('✓ Pedido enviado ao Kore', 5000);
+    if (!enviar) throw new Error('Escrevi o pedido na caixa, mas o Kore não deixou enviar. Peça para a pessoa conferir o modelo escolhido e enviar.'); enviar.click();
     const id = await ate(() => { const x = naTela(); return x && x !== RASCUNHO && x; }, 12000); if (!id) throw new Error('Escrevi o pedido na conversa nova, mas ela não começou. Peça para a pessoa olhar a tela.');
     if (!await ate(() => chat('').session.context({ sessionID: id }).then((ms) => ms.some((m) => m.type === 'user'), () => false), 8000)) throw new Error('A conversa nova abriu, mas o pedido não chegou nela. Peça para a pessoa olhar a tela.');
+    chegou();
     vista = id; const x = await chat('').session.get({ sessionID: id }); c.eu.vazia = false; c.trocar({ conversa: id, titulo: x.title, pasta: x.location.directory }, 'calada'); return { ok: true, aviso: 'Enviado na conversa nova. O resultado chega sozinho quando terminar: não invente nem espere calada.' };
   };
   /** Ela trabalha na conversa que está na tela: trocou de aba, ela troca junto. */
@@ -123,8 +124,8 @@
         },
       });
       const { lara } = c; orbe.ligar(lara); if (!vazia) levar(x.id);
-      lara.em('estado', (e) => { caixa.toggleAttribute('data-ativa', e !== 'parada'); desenhar(); if (e === 'conectando') falar('Conectando…'); else if (e === 'ouvindo' && fala.textContent === 'Conectando…') falar('Pode falar', 3000); });
-      for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u && ligado('transcrever')) u.guarda = true; if (u && ligado('legenda') && !ditado) falar(`${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-260)}`, 8000); });
+      lara.em('estado', (e) => { caixa.toggleAttribute('data-ativa', e !== 'parada'); desenhar(); if (e === 'conectando' && !lara.jaAbriu) falar('Conectando…'); /* religar no meio da conversa é por baixo dos panos */ else if (e === 'ouvindo' && fala.textContent === 'Conectando…') falar('Pode falar', 3000); });
+      for (const n of ['ouvido', 'falado']) lara.em(n, () => { const u = lara.conversa.at(-1); if (u && ligado('transcrever')) u.guarda = true; if (u && ligado('legenda') && !ditado) falar(`${Date.now() < selo ? `${CHEGOU} · ` : ''}${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-260)}`, 8000); });
       const guardar = () => { const falas = lara.conversa.filter((f) => f.guarda); if (ligado('transcrever') && falas.some((f) => f.quem === 'pessoa')) { T.anotar(ler, por, { quando, titulo: c?.eu.titulo || x.title, falas: falas.map(({ quem, texto }) => ({ quem, texto })) }); papel?.encher(); } };
       lara.em('turno', guardar); lara.em('turno', contarVersao); lara.em('fim', ({ erro, motivo }) => { guardar(); lara.acabou = true; falar(TROCA.find(([r]) => r.test(erro))?.[1] || erro || (motivo === 'despedida' ? 'Em espera, com o microfone desligado. Clique no orbe para voltar a conversar.' : ''), 9000); desenhar(); });
       await lara.abrir();
@@ -211,6 +212,8 @@
   botoes.append(bMudo, bDitar, bPapel, bMais, bFim); caixa.append(fala); document.body.append(caixa);
   const orbe = new LaraOrbe(caixa, null, { tema: ler('tema') || 'seda', tamanho: TAMANHOS[ler('tamanho')] || TAMANHOS.medio, clicar: false }); caixa.append(botoes); orbe.botao.style.cursor = 'pointer'; orbe.botao.title = 'Lara, by SeuMestreBR. Clique para conversar. Arraste para mudar de lugar';
   let some; const falar = (t = '', ms = 0) => { clearTimeout(some); fala.textContent = t; fala.hidden = !t; if (ms) some = setTimeout(() => falar(), ms); };
+  /** Prova de que o pedido entrou no chat. A legenda da fala dela, que vem logo atrás, não pode apagar. */
+  const CHEGOU = '✓ Pedido enviado ao Kore', chegou = () => { selo = Date.now() + 5000; falar(CHEGOU, 5000); }; let selo = 0;
   const nomear = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
   const desenhar = () => { const on = ativa(), mudo = on && c.lara.mudo, dita = !!(ditado || sobrou); bMudo.hidden = !on || dita; bFim.hidden = !on && !dita; nomear(bFim, dita ? 'Descartar o ditado' : 'Encerrar a conversa');
     bDitar.hidden = ler('ditado') === 'nao'; bDitar.setAttribute('aria-pressed', !!ditado); nomear(bDitar, ditado ? 'Terminar o ditado' : sobrou ? 'Tentar o ditado de novo' : 'Ditar'); bPapel.hidden = !ligado('transcrever'); caixa.toggleAttribute('data-dita', dita);
@@ -227,6 +230,7 @@
   const solta = () => { if (pega && arrastou) { lugar = { x: parseFloat(caixa.style.right), y: parseFloat(caixa.style.bottom) }; por('lugar', JSON.stringify(lugar)); } pega = null; }; o.addEventListener('pointerup', solta); o.addEventListener('pointercancel', solta);
   o.onclick = () => { if (arrastou) { arrastou = false; return; } if (ditado) return; if (!ativa()) conversar(); else if (c.lara.falando) { c.lara.calar(true); c.lara.situar(); } else encerrar(); };
   addEventListener('resize', situar); situar(); if (T.maior(ler('nova'), VERSAO)) nova = ler('nova'); desenhar(); if (ler('escondida')) mostrar(false);
+  if (ler('versao') && T.maior('1.2.0', ler('versao')) && ler('narrar') === 'final') por('narrar', 'passos'); // até a 1.1.7, um "fica quieta" dito uma vez ficava gravado
   if (ler('versao') && T.maior(VERSAO, ler('versao'))) falar(`Lara atualizada para a versão ${VERSAO}.`, 12000); por('versao', VERSAO);
   const olharVersao = () => { if (ligado('avisar') && Date.now() - (+ler('olhou') || 0) > 12 * 3600000) procurarVersao().then(contarVersao).catch(() => {}); }, relogioVersao = setInterval(olharVersao, 3600000); olharVersao();
 
@@ -239,7 +243,7 @@
   const PADRAO = new Lara().o; let painel = null;
   const ajustes = (lugarDele) => {
     const opcao = (id, nome) => novo('option', { value: id, textContent: nome }), lista = (os, valor) => { const e = novo('select', {}, ...os.map(([id, nome]) => opcao(id, nome))); e.value = valor; return e; }, linha = (nome, campo) => novo('label', {}, nome, campo);
-    const nome = novo('input', { type: 'text', autocomplete: 'off', maxLength: 40, placeholder: 'Seu nome ou apelido', value: ler('nome') }), regras = novo('textarea', { rows: 4, maxLength: 1500, placeholder: 'Exemplo: seja bem-humorada e direta. Me chame de chefe. Antes de mandar um pedido grande, repita em uma frase o que entendeu.', value: ler('regras') }), chave = novo('input', { type: 'password', autocomplete: 'off', spellcheck: false }), aviso = novo('div', { role: 'status' }), modelo = novo('select'), narrar = lista([['passos', 'Ela vai contando os passos'], ['final', 'Ela fica quieta e avisa quando terminar']], ler('narrar') || 'passos'), tamanho = lista([['pequeno', 'Pequeno'], ['medio', 'Médio'], ['grande', 'Grande']], ler('tamanho') || 'medio');
+    const nome = novo('input', { type: 'text', autocomplete: 'off', maxLength: 40, placeholder: 'Seu nome ou apelido', value: ler('nome') }), regras = novo('textarea', { rows: 4, maxLength: 1500, placeholder: 'Exemplo: seja bem-humorada e direta. Me chame de chefe. Antes de mandar um pedido grande, repita em uma frase o que entendeu.', value: ler('regras') }), chave = novo('input', { type: 'password', autocomplete: 'off', spellcheck: false }), aviso = novo('div', { role: 'status' }), modelo = novo('select'), narrar = lista([['passos', 'Ela conversa sem parar'], ['calma', 'Ela conta de vez em quando (gasta menos)'], ['final', 'Ela fica quieta e avisa quando terminar']], ler('narrar') || 'passos'), tamanho = lista([['pequeno', 'Pequeno'], ['medio', 'Médio'], ['grande', 'Grande']], ler('tamanho') || 'medio');
     const voz = novo('select', {}, ...Object.entries(montarConversa.VOZES).map(([grupo, l]) => novo('optgroup', { label: grupo }, ...l.split(' ').map((v) => opcao(v, v))))); voz.value = ler('voz') || PADRAO.voz;
     const encher = (ms) => { const quer = ler('modelo') || PADRAO.modelo; modelo.replaceChildren(...(ms.some((m) => m.id === quer) ? [] : [opcao(quer, quer)]), ...ms.map((m) => opcao(m.id, m.nome === m.id ? m.id : `${m.nome} (${m.id})`))); modelo.value = quer; };
     const lModelo = linha('Modelo Gemini Live', modelo), apagar = novo('button', { type: 'button', textContent: 'Apagar a chave', onclick: () => { encerrar(); por('chave', ''); arruma(); aviso.textContent = 'Chave apagada.'; } }), ver = novo('button', { type: 'button', onclick: () => mostrar(caixa.hidden) });

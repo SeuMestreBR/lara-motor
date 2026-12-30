@@ -42,7 +42,7 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 
 - *"Cria uma página de contato e coloca no menu"*: ela manda para o chat e vai contando os passos
 - *"Como está indo?"* · *"Para"* · *"Fica quieta até terminar"*
-- Se o Kore chamar ajudantes (subagentes), ela acompanha também o que eles fazem. Num passo demorado, avisa a cada 40 segundos que ele continua trabalhando
+- Se o Kore chamar ajudantes (subagentes), ela acompanha também o que eles fazem. Enquanto o Kore trabalha ela não fica em silêncio, a não ser que você peça
 - *"Abre uma sessão nova e cria a página de contato"*: a nova já começa com o pedido, e a anterior continua o que estava fazendo
 - *"Abre uma conversa nova"* · *"Volta naquela conversa do site"*
 - *"Primeiro só planeja"* · *"Pode executar"*
@@ -51,6 +51,10 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 **Pode interromper.** Fale por cima dela, com voz normal: ela para e escuta. Enquanto você fala, o andamento do Kore espera; ela atende primeiro o que você pediu e depois conta as novidades, já com as mais recentes.
 
 **Do seu jeito.** Nos ajustes, em **Como ela deve se comportar**, escreva as suas regras: tom de voz, como tratar você, o que fazer e o que evitar. Valem na hora e ficam guardadas.
+
+**Sempre ativa.** Depois do clique no orbe ela fica ligada até você mandar parar. Se você falar, ela para, escuta, atende e só depois conta o que ficou na fila.
+
+**Quanto gasta.** Com a chave gratuita do Google, nada, dentro dos limites dela. Com a chave paga, o Google cobra o tempo ouvindo e cada fala dela, então conversar sem parar gasta mais. Para gastar menos: *Ela conta de vez em quando* ou *fica quieta e avisa quando terminar*, nos ajustes, ou o modo de espera. Preços: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
 **Modo de espera.** Diga *"pode entrar em modo de espera"*: ela confirma e desliga o microfone, como no clique no orbe. O Kore continua trabalhando, mas em espera ela não ouve nem avisa. Para voltar, clique no orbe.
 
@@ -155,7 +159,7 @@ Com React, Vue e parecidos: `import './lara.js'; import './orbe.js'` e use `wind
 - `persona` — quem ela é e o que precisa saber · `contexto` — a situação de agora (nome da pessoa, tela aberta) · `saudacao` — primeira frase
 - `voz` (padrão `Aoede`), `idioma` (`pt-BR`; vazio acompanha quem fala), `modelo` (`gemini-4-live`)
 - `acoes`, `confirmar` — abaixo
-- `buscaGoogle`, `microfone: false` (só texto), `microfoneId`, `silencioSeg` (60), `maxMin` (20)
+- `buscaGoogle`, `microfone: false` (só texto), `microfoneId`, `silencioSeg` (60; 0 = nunca encerra), `maxMin` (20; 0 = sem limite), `podeEncerrar: (pessoa, lara) => true/false` (trava a despedida: sem isto quem decide é a IA)
 - `som` — só para programa que não é navegador: `{ tocar(pcm), calar(), tocando() }`. A voz dela chega em `tocar` (PCM 16 bits, 24 kHz, mono); `calar` joga fora o que falta tocar; `tocando` responde se ainda há som. O que o microfone ouve entra por `lara.ouvir()`
 
 ### Ações: ela consulta e faz coisas no seu sistema

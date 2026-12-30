@@ -27,6 +27,7 @@
     som: null,             // quando o microfone e a caixa de som não são os do navegador: { tocar(pcm 24 kHz), calar(), tocando() } e lara.ouvir()
     silencioSeg: 60,       // encerra sozinha depois desse silêncio (0 = nunca)
     maxMin: 20,            // duração máxima (0 = sem limite)
+    podeEncerrar: null,    // (o que a pessoa disse, o que a Lara disse) => true/false. Trava a despedida: sem isto quem decide é a IA
     servidor: GOOGLE,
   };
   const DEFINITIVO = /api.?key|permission|quota|billing|unauthenticated|token|not found|40[13]/i;
@@ -108,11 +109,11 @@
     async abrir() {
       if (this.estado !== 'parada') return;
       const vez = this.vez = {}; this.mudar('conectando');
-      Object.assign(this, { conversa: [], pendentes: [], retomar: '', quedas: 0, emAcao: 0, sessao: 0, jaAbriu: false, pronta: false, ocupada: false, pessoaFala: false, falouNoTurno: false, surda: false, despedida: false, inicio: Date.now(), atividade: Date.now(), fila: [], contando: null, respostaAte: 0, ultimaVoz: 0, respondeu: 0, entendeu: 0, falaDesde: 0, segurando: false, escuta: escutaNova() });
+      Object.assign(this, { conversa: [], pendentes: [], retomar: '', quedas: 0, emAcao: 0, sessao: 0, jaAbriu: false, pronta: false, ocupada: false, pessoaFala: false, falouNoTurno: false, surda: false, despedida: false, inicio: Date.now(), atividade: Date.now(), fila: [], contando: null, respostaAte: 0, ultimaVoz: 0, respondeu: 0, entendeu: 0, falaDesde: 0, vozReal: 0, calouEm: Date.now(), acaoEm: 0, filaDesde: 0, semPalavras: 0, cobrancas: 0, cobrouEm: 0, ignoradas: 0, cortada: null, barulhos: 0, vaiCair: false, sinais: 0, somParado: 0, refazendo: false, segurando: false, escuta: escutaNova() });
       try {
         if (!this.o.som) await this.ligarSom(vez);
         if (this.vez !== vez) return;
-        this.relogio = setInterval(() => this.conferirTempo(), 1000); this.vazao = setInterval(() => this.escoar(), 200);
+        this.relogio = setInterval(() => this.conferirTempo(), 1000); this.vazao = setInterval(() => { this.cuidar(); this.escoar(); }, 200);
         await this.ligar(vez);
       } catch (e) {
         if (this.vez === vez) this.fechar(e.name === 'NotAllowedError' ? 'O microfone foi bloqueado. Libere no cadeado, ao lado do endereço.' : e.name === 'NotFoundError' ? 'Nenhum microfone encontrado.' : e.message);
@@ -122,14 +123,14 @@
     /** Conecta ao Google; se a chave ou o modelo recusar algum recurso, tenta sem ele. */
     async ligar(vez) {
       let erro = '';
-      for (const simples of [false, false, true]) {
+      for (const simples of [false, false, 'padrao', true]) {
         const chave = this.o.obterChave ? await this.o.obterChave() : this.o.chave;
         if (this.vez !== vez) return;
-        if (!chave) throw new Error('Falta a chave do Google.');
+        if (!chave) throw Object.assign(new Error('Falta a chave do Google.'), { definitivo: true });
         try { await this.conectar(String(chave), simples, vez); return; }
         catch (e) { erro = e.message; if (this.vez !== vez) return; if (DEFINITIVO.test(erro) && !(this.o.buscaGoogle && !this.semBusca)) break; this.retomar = ''; if (/quota|billing|search/i.test(erro)) this.semBusca = true; }
       }
-      throw new Error(explicar(erro));
+      throw Object.assign(new Error(explicar(erro)), { definitivo: DEFINITIVO.test(erro) });
     }
 
     conectar(chave, simples, vez) {
@@ -157,18 +158,19 @@
       const o = this.o, geral = { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: o.voz } } } };
       if (o.idioma) geral.speechConfig.languageCode = o.idioma;
       const texto = [o.persona, `Agora são ${new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}.`, o.contexto && `Informações do sistema:\n${o.contexto}`,
+        o.microfone && 'Toda fala que chega é com você: responda sempre e logo, nem que seja só "certo". Mensagem entre colchetes é do programa: quando pedir para contar algo, conte em voz alta na hora. Nunca fique calada esperando.',
         Object.keys(o.acoes).length && 'Para consultar ou mudar algo, use as ações. Só diga que fez depois que a ação responder que deu certo.',
         this.jaAbriu && !this.retomar && this.conversa.length && `A ligação caiu e voltou. Continue de onde parou, sem se apresentar de novo:\n${this.conversa.slice(-20).map((f) => `${f.quem}: ${f.texto}`).join('\n')}`].filter(Boolean).join('\n\n');
       const acoes = Object.entries(o.acoes).map(([name, a]) => {
         const ps = parametrosDe(a), obrig = ps.filter((p) => !p.opcional).map((p) => p.nome);
         return { name, description: a.descricao, parameters: { type: 'OBJECT', properties: Object.fromEntries(ps.map((p) => [p.nome, { type: TIPOS[p.tipo] || 'STRING', ...(p.descricao ? { description: p.descricao } : {}), ...(p.opcoes ? { enum: p.opcoes } : {}) }])), ...(obrig.length ? { required: obrig } : {}) } };
       });
-      acoes.push({ name: 'encerrar_conversa', description: 'Encerra a conversa e deixa você em espera, com o microfone desligado. Use quando a pessoa se despedir, disser que é só isso, ou mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar. Nunca use por conta própria, por silêncio nem porque um trabalho terminou.', parameters: { type: 'OBJECT', properties: {} } });
+      acoes.push({ name: 'encerrar_conversa', description: `Encerra a conversa e deixa você em espera, com o microfone desligado. Use ${o.podeEncerrar ? 'SÓ quando a pessoa mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar. "Obrigado", "é só isso" e "tchau" não encerram: responda e continue ouvindo' : 'quando a pessoa se despedir, disser que é só isso, ou mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar'}. Nunca use por conta própria, por silêncio nem porque um trabalho terminou.`, parameters: { type: 'OBJECT', properties: {} } });
       if (!this.retomar) this.sessao++;
       const s = { model: `models/${o.modelo.replace(/^models\//, '')}`, generationConfig: geral, systemInstruction: { parts: [{ text: texto }] }, tools: [{ functionDeclarations: acoes }], inputAudioTranscription: {}, outputAudioTranscription: {} };
-      if (!simples) {
-        s.sessionResumption = this.retomar ? { handle: this.retomar } : {}; s.contextWindowCompression = { slidingWindow: {} };
-        s.realtimeInputConfig = { automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', silenceDurationMs: 800 } }; // espera a pessoa terminar de pensar
+      if (simples !== true) {
+        s.sessionResumption = this.retomar ? { handle: this.retomar } : {}; s.contextWindowCompression = simples === 'padrao' ? { slidingWindow: {} } : { triggerTokens: '20000', slidingWindow: { targetTokens: '8000' } }; // conversa sem fim: a cada fala dela o Google cobra por tudo o que está guardado
+        s.realtimeInputConfig = { automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', silenceDurationMs: 600 } }; // espera a pessoa terminar de pensar
         if (o.buscaGoogle && !this.semBusca) s.tools.push({ googleSearch: {} });
       }
       if (o.som) s.realtimeInputConfig = { automaticActivityDetection: { disabled: true } }; // quem diz quando a pessoa fala é o programa, por ouvir()
@@ -176,18 +178,64 @@
     }
 
     aoLigar() {
-      const primeira = !this.jaAbriu; this.jaAbriu = this.pronta = true; this.atividade = Date.now(); this.situar();
-      const guardados = this.pendentes.splice(0); if (this.pessoaFala && !guardados.some((m) => m.realtimeInput?.activityStart)) this.enviar({ realtimeInput: { activityStart: {} } }); // caiu no meio da fala dela
+      const primeira = !this.jaAbriu; this.jaAbriu = this.pronta = true; this.vaiCair = false; this.atividade = Date.now(); this.situar();
+      const guardados = this.pendentes.splice(0); if (this.o.som && this.pessoaFala && !guardados.some((m) => m.realtimeInput?.activityStart)) this.enviar({ realtimeInput: { activityStart: {} } }); // caiu no meio da fala dela
       for (const m of guardados) this.enviar(m);
       if (primeira && this.o.saudacao) this.ocupada = true, this.enviarTexto(`[início da conversa] Cumprimente a pessoa dizendo, com naturalidade: ${this.o.saudacao}`);
     }
 
-    /** O Google limita o tempo de cada ligação: reabre de onde parou, sem a pessoa perceber. */
+    /** O Google limita o tempo de cada ligação: reabre de onde parou, sem a pessoa perceber. Internet que oscila não encerra: insiste por 10 minutos. */
     async religar(vez, motivo) {
-      this.pronta = false; this.ocupada = this.emAcao > 0; this.mudar('conectando');
-      if (Date.now() - (this.ultimaQueda || 0) > 60000) this.quedas = 0;
-      this.ultimaQueda = Date.now();
-      try { if (++this.quedas > 3) throw new Error(explicar(motivo || 'A ligação caiu várias vezes.')); await this.ligar(vez); } catch (e) { if (this.vez === vez) this.fechar(e.message); }
+      this.recontar(); this.pronta = this.falouNoTurno = this.surda = false; this.ocupada = this.emAcao > 0; this.mudar('conectando');
+      const agora = Date.now(); if (agora - (this.ultimaQueda || 0) > 60000) this.quedas = 0; this.ultimaQueda = agora; const quedas = ++this.quedas;
+      if (quedas > (DEFINITIVO.test(motivo) ? 3 : 12)) return this.fechar(explicar(motivo || 'A ligação caiu várias vezes.'));
+      for (let n = Math.max(0, quedas - 3); ; n++) {
+        if (n) await new Promise((r) => setTimeout(r, Math.min(15000, 500 * 2 ** n))); if (this.vez !== vez) return;
+        try { return await this.ligar(vez); } catch (e) { if (this.vez !== vez) return; if (e.definitivo || Date.now() - agora > 600000) return this.fechar(e.message); }
+      }
+    }
+    /** Troca a ligação por uma nova, sem esperar o Google fechar a velha. */
+    reconectar(motivo) { const ws = this.ws, vez = this.vez; if (!ws || !this.pronta) return; ws.onclose = ws.onmessage = null; ws.close(); this.avisar('religou', motivo); this.religar(vez, ''); }
+
+    /** Quem não deixa a conversa morrer. O modelo pode decidir ficar calado, a ligação pode morrer sem avisar e um barulho pode cortar a fala dela: aqui o programa percebe e resolve. */
+    cuidar() {
+      const agora = Date.now(); if (this.estado === 'parada') return; if (this.falando) this.calouEm = agora;
+      if (this.saida && !this.refazendo) { // a caixa de som dá sinal o tempo todo, mesmo em silêncio
+        if (this.sinais) { this.sinais = this.somParado = 0; } else if (++this.somParado === 15) this.ctx.resume().catch(() => {}); else if (this.somParado > 40) return this.refazerSom();
+      }
+      if (!this.pronta || this.despedida) return;
+      if (this.ws.bufferedAmount > 200000) return this.reconectar('a internet parou'); // uns 5 s de som sem conseguir sair
+      const falaAgora = this.pessoaFala && (this.o.som || agora - Math.max(this.falaDesde, this.entendeu) < 12000);
+      if (this.falando || falaAgora || this.emAcao) return;
+      if (this.vaiCair && !this.ocupada) return this.reconectar('o Google avisou que ia cair');
+      // 1. a pessoa falou e ficou sem resposta
+      if (this.entendeu > this.respondeu && (this.vozReal > this.respondeu || this.entendeu - this.respondeu > 3000)) {
+        if (agora - Math.max(this.entendeu, this.cobrouEm, this.vozReal < this.entendeu + 3000 ? this.vozReal : 0) < 5000) return;
+        const dito = this.conversa.filter((f) => f.quem === 'pessoa').at(-1)?.texto.trim().slice(-600) || ''; this.cortada = null; this.cobrouEm = agora;
+        if (++this.cobrancas > 3) { this.entendeu = 0; this.cobrancas = 0; return; } if (this.cobrancas === 2) this.reconectar('não respondeu');
+        this.ocupada = true; return this.enviarTexto(`[aviso do programa: a pessoa falou com você e ficou sem resposta] Ela disse: "${dito}". Responda agora, em voz alta. Se for um pedido, faça.`);
+      }
+      // 2. uma ação terminou e ela não disse nada
+      if (this.acaoEm && this.acaoEm >= this.respondeu && agora - this.acaoEm > 6000) { this.acaoEm = 0; if (this.fila.length) this.ocupada = false; else { this.ocupada = true; this.enviarTexto('[aviso do programa: a ação terminou e você ficou calada] Conte agora, em uma frase, o resultado para a pessoa.'); } return; }
+      // 3. pediram para ela contar uma novidade e ela não contou
+      if (this.contando && !this.contando.comecou && agora - this.contando.quando > 7000) { this.recontar(); this.ocupada = false; if (++this.ignoradas >= 2) { this.ignoradas = 0; this.reconectar('não contou a novidade'); } return; }
+      // 4. foi cortada por um barulho: ninguém disse nada, então ela continua
+      const c = this.cortada; if (c) {
+        if (this.entendeu > c.quando - 1500 || c.novidade || this.fila.length || this.mudo) this.cortada = null;
+        else if (agora - Math.max(c.quando, this.vozReal) > 2500) { this.cortada = null; if (++this.barulhos <= 2) { this.ocupada = true; this.enviarTexto('[aviso do programa: foi só um barulho, ninguém falou] Continue de onde você parou, sem comentar isto.'); } }
+      }
+    }
+    /** Há quanto tempo (ms) ela não diz nada. */
+    get quietaHa() { return this.falando || this.ocupada ? 0 : Date.now() - Math.max(this.calouEm, this.respondeu); }
+    /** Fone que desconectou, aparelho trocado, computador que voltou do descanso: abre som e microfone de novo. */
+    async refazerSom() {
+      if (this.refazendo || this.estado === 'parada') return; this.refazendo = true; const vez = this.vez; let erro;
+      for (let n = 0; n < 8 && this.vez === vez; n++) {
+        if (n) await new Promise((r) => setTimeout(r, 1500)); if (this.vez !== vez) return;
+        this.fluxo?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); this.ctx?.close().catch(() => {}); this.fluxo = this.ctx = this.saida = this.volume = null; this.filaVoz = this.nivelVoz = this.nivelMic = 0; this.pessoaFala = false; this.escuta = escutaNova();
+        try { await this.ligarSom(vez); this.somParado = this.sinais = 0; this.refazendo = false; if (this.vez === vez) this.situar(); return; } catch (e) { erro = e; if (e.name === 'NotAllowedError') break; if (/NotFound|Overconstrained/.test(e.name)) this.o.microfoneId = ''; }
+      }
+      if (this.vez === vez) this.fechar(erro?.name === 'NotAllowedError' ? 'O microfone foi bloqueado. Libere no cadeado, ao lado do endereço.' : 'O microfone foi desligado.');
     }
 
     /** Microfone e caixa de som do navegador. */
@@ -197,13 +245,14 @@
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('O microfone só funciona em endereço https (ou localhost).');
         const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(this.o.microfoneId ? { deviceId: { exact: this.o.microfoneId } } : {}) } });
         if (this.vez !== vez) return fluxo.getTracks().forEach((t) => t.stop());
-        this.fluxo = fluxo; fluxo.getAudioTracks()[0].onended = () => this.fechar('O microfone foi desligado.');
+        this.fluxo = fluxo; fluxo.getAudioTracks()[0].onended = () => this.refazerSom();
       }
       const url = URL.createObjectURL(new Blob([AUDIO], { type: 'text/javascript' }));
       await ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
       if (this.vez !== vez) return;
       this.saida = new AudioWorkletNode(ctx, 'lara-voz', { numberOfInputs: 0, outputChannelCount: [2] });
-      this.limpezas = this.mandadas = 0; this.saida.port.onmessage = (e) => { if (e.data.limpezas !== this.limpezas) return; /* medida de antes de ela ser calada */ this.nivelVoz = e.data.nivel; this.filaVoz = e.data.fila + this.mandadas - e.data.recebidas; /* conta também o que ainda está a caminho */ if (this.falando) this.atividade = Date.now(); this.situar(); };
+      this.limpezas = this.mandadas = 0; this.saida.port.onmessage = (e) => { this.sinais++; if (e.data.limpezas !== this.limpezas) return; /* medida de antes de ela ser calada */ this.nivelVoz = e.data.nivel; this.filaVoz = e.data.fila + this.mandadas - e.data.recebidas; /* conta também o que ainda está a caminho */ if (this.falando) this.atividade = Date.now(); this.situar(); };
+      ctx.onstatechange = () => { if (this.ctx === ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
       this.volume = ctx.createGain(); this.saida.connect(this.volume).connect(ctx.destination);
       if (this.fluxo) {
         const mic = new AudioWorkletNode(ctx, 'lara-mic'); mic.port.onmessage = (e) => this.som(e.data);
@@ -244,7 +293,7 @@
         if (!alto || cheios < (this.falando ? 5 : 4)) return;
         this.pessoaFala = true; Object.assign(q, { quadros: 0, fortes: cheios, calados: 0, cortou: false, atrasadas: [], ultimos: [] }); this.falaDesde = Date.now(); if (this.falando) this.abafar(true); this.situar(); return;
       }
-      q.quadros++; if (alto) { q.fortes++; q.calados = 0; this.atividade = this.ultimaVoz = Date.now(); } else q.calados++;
+      q.quadros++; if (alto) { q.fortes++; q.calados = 0; this.atividade = this.ultimaVoz = this.vozReal = Date.now(); } else q.calados++;
       if (this.falando && q.fortes >= 11 && cheios >= 5) { q.cortou = true; this.cortar(); } // meio segundo falando por cima: é com ela mesmo
       if (this.falando && !q.cortou && q.calados > 10) this.pessoaParou(false); // foi só um barulho: ela segue
       else if (q.calados > 27) this.pessoaParou(q.fortes >= 8);
@@ -253,11 +302,13 @@
         if (q.ultimos.length === 50 && q.ultimos.filter(Boolean).length < 15) this.pessoaParou(q.fortes >= q.quadros * 0.35);
       }
     }
-    pessoaParou(espera) { this.pessoaFala = false; this.abafar(false); this.escuta.altos = []; if (espera && this.respondeu <= this.ultimaVoz) this.respostaAte = Math.max(this.respostaAte, Date.now() + 6000); this.situar(); } // se a resposta já chegou, não há o que esperar
+    pessoaParou(espera) { this.pessoaFala = false; this.abafar(false); this.escuta.altos = []; if (espera && this.entendeu < this.falaDesde) this.semPalavras++; if (espera && this.respondeu <= this.ultimaVoz) this.respostaAte = Math.max(this.respostaAte, Date.now() + (this.semPalavras > 2 ? 1500 : 6000)); /* barulho atrás de barulho, sem uma palavra: é a sala */ this.situar(); } // se a resposta já chegou, não há o que esperar
     /** Ela abaixa a voz assim que percebe a pessoa, antes de ter certeza. */
     abafar(sim) { if (this.escuta) this.escuta.abafada = sim; if (this.volume && this.ctx) this.volume.gain.setTargetAtTime(sim ? 0.15 : 1, this.ctx.currentTime, 0.03); }
     /** A pessoa falou por cima: ela para, joga fora o resto da resposta e guarda o que ainda não tinha contado. */
-    cortar() { this.recontar(); this.calar(true); this.avisar('interrompida'); this.situar(); }
+    cortar() { this.foiCortada(); this.recontar(); this.calar(true); this.avisar('interrompida'); this.situar(); }
+
+    foiCortada() { if (this.falando || this.falouNoTurno) this.cortada = { quando: Date.now(), novidade: !!this.contando }; }
 
     /** Só com a opção som: entrega o que foi ouvido (Int16Array, 16 kHz). Quem chama diz onde a fala da pessoa começa e onde termina. */
     ouvir(pcm, { inicio = false, fim = false } = {}) {
@@ -272,14 +323,15 @@
     receber(m) {
       const c = m.serverContent;
       if (c) {
-        for (const p of c.modelTurn?.parts || []) if (p.inlineData?.data && !this.surda) { const b = deBase64(p.inlineData.data); this.falouNoTurno = true; this.ocupada = false; this.respondeu = Date.now(); if (this.contando) this.contando.comecou = true; if (this.o.som) { if (!this.pessoaFala) this.o.som.tocar(b); } else { this.filaVoz += b.byteLength >> 1; this.mandadas += b.byteLength >> 1; this.saida.port.postMessage(b, [b]); } }
-        if (c.inputTranscription?.text) { this.entendeu = Date.now(); this.ultimaVoz = Date.now(); this.respostaAte = this.ultimaVoz + 12000; } if (c.inputTranscription?.text) this.anotar('pessoa', c.inputTranscription.text, 'ouvido');
+        for (const p of c.modelTurn?.parts || []) if (p.inlineData?.data && !this.surda) { const b = deBase64(p.inlineData.data); this.falouNoTurno = true; this.ocupada = false; this.respondeu = Date.now(); this.cobrancas = 0; if (this.contando) { this.contando.comecou = true; this.ignoradas = 0; } if (this.o.som) { if (!this.pessoaFala) this.o.som.tocar(b); } else { this.filaVoz += b.byteLength >> 1; this.mandadas += b.byteLength >> 1; this.saida.port.postMessage(b, [b]); } }
+        if (c.inputTranscription?.text) { this.semPalavras = this.barulhos = 0; this.entendeu = Date.now(); this.ultimaVoz = Date.now(); this.respostaAte = this.ultimaVoz + 12000; } if (c.inputTranscription?.text) this.anotar('pessoa', c.inputTranscription.text, 'ouvido');
         if (c.outputTranscription?.text) this.anotar('lara', c.outputTranscription.text, 'falado');
-        if (c.interrupted) { this.surda = false; this.ocupada = this.emAcao > 0; this.recontar(); this.calar(); this.avisar('interrompida'); }
+        if (c.interrupted) { this.foiCortada(); this.surda = false; this.ocupada = this.emAcao > 0; this.recontar(); this.calar(); this.avisar('interrompida'); }
         if (c.turnComplete) { this.ocupada = this.falouNoTurno = this.surda = false; this.respostaAte = 0; const u = this.conversa.at(-1); if (u) u.fechada = true; this.avisar('turno'); }
         this.situar();
       }
       if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) this.retomar = m.sessionResumptionUpdate.newHandle;
+      if (m.goAway) this.vaiCair = true;
       if (m.toolCall?.functionCalls) this.executar(m.toolCall.functionCalls, this.vez);
       for (const id of m.toolCallCancellation?.ids || []) (this.canceladas ||= new Set()).add(id);
     }
@@ -290,7 +342,7 @@
     }
 
     async executar(chamadas, vez) {
-      this.ocupada = true; this.emAcao++; const sessao = this.sessao; this.situar();
+      this.ocupada = true; this.emAcao++; this.respondeu = Date.now(); this.cobrancas = 0; const sessao = this.sessao; this.situar();
       const respostas = await Promise.all(chamadas.map(async ({ id, name, args = {} }) => {
         let r; try { r = await this.umaAcao(id, name, args, vez); if (r === null && name === 'encerrar_conversa') return null; } // já se despediu: responder a faria repetir
         catch (e) { r = { erro: e.message || String(e) }; }
@@ -299,12 +351,13 @@
       if (this.vez !== vez) return;
       this.emAcao--; this.atividade = Date.now(); if (this.ocupada) this.ocupada = true; // a espera pela resposta começa agora
       const validas = respostas.filter((r) => r && !this.canceladas?.delete(r.id));
-      if (!validas.length) return;
+      if (!validas.length) return; this.acaoEm = Date.now();
       if (sessao !== this.sessao) return this.enviarTexto(`[resultado do que você pediu antes de a ligação cair] ${JSON.stringify(validas.map((r) => ({ [r.name]: r.response })))}`); // ligação nova não conhece o pedido antigo
       this.enviar({ toolResponse: { functionResponses: validas } });
     }
+    ultimasFalas() { const de = (q) => this.conversa.filter((f) => f.quem === q).slice(-2).map((f) => f.texto).join(' '); return [de('pessoa'), de('lara')]; }
     async umaAcao(id, nome, args, vez) {
-      if (nome === 'encerrar_conversa') { this.despedida = Date.now(); if (this.falouNoTurno) return null; return { ok: true, instrucao: 'Confirme em uma frase bem curta, como "Certo, fico em espera" ou uma despedida. Não faça pergunta.' }; }
+      if (nome === 'encerrar_conversa') { if (this.o.podeEncerrar) { let sim; for (let n = 0; n < 8 && !(sim = this.o.podeEncerrar(...this.ultimasFalas())); n++) await new Promise((r) => setTimeout(r, 200)); if (!sim) return { erro: 'A pessoa não mandou você entrar em espera. Continue na conversa: responda ao que ela disse.' }; } /* a transcrição pode chegar depois da ação */ this.despedida = Date.now(); if (this.falouNoTurno) return null; return { ok: true, instrucao: 'Confirme em uma frase bem curta, como "Certo, fico em espera" ou uma despedida. Não faça pergunta.' }; }
       const a = Object.hasOwn(this.o.acoes, nome) && this.o.acoes[nome]; if (!a) return { erro: 'essa ação não existe' };
       const falta = parametrosDe(a).filter((p) => !p.opcional && (args[p.nome] === undefined || args[p.nome] === '')).map((p) => p.nome);
       if (falta.length) return { erro: `faltou informar: ${falta.join(', ')}` };
@@ -319,7 +372,7 @@
 
     conferirTempo() {
       const agora = Date.now(), { silencioSeg, maxMin } = this.o;
-      if (this.despedida && !this.falando && !this.emAcao && agora - Math.max(this.despedida, this.atividade) > 1200 && (!this.falouNoTurno || agora - this.despedida > 3000)) return this.fechar('', 'despedida');
+      if (this.despedida && !this.falando && !this.emAcao && agora - Math.max(this.despedida, this.calouEm, this.respondeu) > 1200 /* só a voz dela conta: televisão ou gente falando não podem impedir a espera */ && (!this.falouNoTurno || agora - this.despedida > 3000)) return this.fechar('', 'despedida');
       if (this.ocupada && !this.emAcao && agora - this.ocupadaDesde > 12000) { this.ocupada = false; this.situar(); } // era só barulho: não havia o que responder
       if (maxMin && agora - this.inicio > maxMin * 60000) return this.fechar('', 'tempo máximo');
       if (silencioSeg && !this.emAcao && agora - this.atividade > silencioSeg * 1000) this.fechar('', 'silêncio');
@@ -342,27 +395,29 @@
     segurar(sim) { this.segurando = !!sim; }
     guardar(x) {
       if (this.estado === 'parada') return Promise.resolve(false);
-      if (x.chave) this.esquecer(x.chave); return new Promise((ok) => { this.fila.push({ ...x, ok: (v) => { ok(v); return false; } }); this.escoar(); });
+      this.filaDesde ||= Date.now(); if (x.chave) this.esquecer(x.chave); return new Promise((ok) => { this.fila.push({ ...x, ok: (v) => { ok(v); return false; } }); this.escoar(); });
     }
     // com relógio próprio: um Google que não responde não pode prender a fila de novidades
     get ocupada() { return !!this.esperando; }
     set ocupada(v) { this.esperando = !!v; if (v) this.ocupadaDesde = Date.now(); }
     get livre() {
-      const agora = Date.now(); if (!this.pronta || this.despedida || this.falando || this.ocupada || this.emAcao || this.segurando || agora < this.respostaAte) return false;
-      if (this.pessoaFala) return !this.o.som && agora - Math.max(this.falaDesde, this.entendeu) > 30000; // tanto tempo de "fala" sem o Google entender mais nenhuma palavra é música ou máquina ligada
+      const agora = Date.now(); if (!this.pronta || this.despedida || this.falando || this.ocupada || this.emAcao || this.segurando) return false;
+      // novidade esperando há tempo e o Google sem entender palavra nenhuma: não é a pessoa falando, é a sala
+      if (!this.o.som && this.filaDesde && agora - this.filaDesde > 12000 && agora - this.entendeu > 12000) return true;
+      if (agora < this.respostaAte || this.pessoaFala) return false;
       return agora - this.ultimaVoz > 700 && !this.escuta.altos.some(Boolean);
     }
     escoar() {
-      if (this.estado === 'parada' || !this.livre) return; this.contando = null; if (!this.fila.length) return;
+      if (this.estado === 'parada' || !this.livre) return; if (this.contando && !this.contando.comecou && this.contando.quando > Date.now() - 7000) return; this.contando = null; if (!this.fila.length) { this.filaDesde = 0; return; } this.filaDesde = 0;
       const contar = []; for (const x of this.fila.splice(0)) { const t = typeof x.t === 'function' ? x.t() : x.t; if (!t) { x.ok(false); continue; } if (x.quieta) this.enviarTexto(`[informação do sistema, não responda agora] ${t}`, false); else contar.push({ ...x, texto: t }); x.ok(true); }
       if (!contar.length) return;
-      this.contando = { itens: contar, comecou: false }; this.ocupada = true; this.atividade = Date.now();
+      this.contando = { itens: contar, comecou: false, quando: Date.now() }; this.ocupada = true; this.atividade = Date.now();
       this.enviarTexto(`[novidade do sistema, a pessoa não disse isto; conte a ela agora] ${contar.length > 1 ? `São ${contar.length} novidades. Conte todas, em poucas palavras:\n\n` : ''}${contar.map((x) => x.texto).join('\n\n')}`); this.situar();
     }
     /** Foi interrompida antes de terminar de contar uma novidade: ela volta para a fila, uma vez só. */
     recontar() {
       const c = this.contando; this.contando = null; if (!c || (c.comecou && !this.falouNoTurno && !this.o.som && this.filaVoz < 24000)) return; // faltava menos de 1 s: já contou
-      const voltam = c.itens.filter((x) => !x.passageira && !x.voltou).map((x) => ({ ...x, voltou: true, t: () => { const t = typeof x.t === 'function' ? x.t() : x.t; return t && `(você ia contar isto e a pessoa falou na hora; conte agora, sem repetir o que ela já ouviu) ${t}`; } }));
+      const voltam = !c.comecou ? c.itens.filter((x) => !x.passageira).map((x) => ({ ...x, vezes: (x.vezes || 0) + 1 })).filter((x) => x.vezes < 6) /* nem começou a contar: volta como estava */ : c.itens.filter((x) => !x.passageira && !x.voltou).map((x) => ({ ...x, voltou: true, t: () => { const t = typeof x.t === 'function' ? x.t() : x.t; return t && `(você ia contar isto e a pessoa falou na hora; conte agora, sem repetir o que ela já ouviu) ${t}`; } }));
       this.fila.unshift(...voltam.filter((x) => !x.chave || !this.fila.some((y) => y.chave === x.chave)));
     }
     silenciar(v = !this.mudo) { this.mudo = !!v; if (this.mudo && this.pessoaFala && !this.o.som) this.pessoaParou(true); }

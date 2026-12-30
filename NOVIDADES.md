@@ -2,6 +2,18 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.2.0 — 30/12/2026
+
+- **Sempre ativa:** não se desliga mais por silêncio nem por tempo. Só para se você disser *"entra em modo de espera"* ou clicar no orbe. "Obrigado" e "tchau" não encerram.
+- **Modo de espera com barulho:** com televisão, música ou gente falando, ela não conseguia desligar. Agora só a voz dela conta para isso.
+- **Conversa sem parar enquanto o Kore trabalha:** segue contando poucos segundos depois de terminar cada fala; sem passo novo, comenta o que está sendo feito.
+- **Você continua com a vez:** falou, ela para, escuta, responde ou faz, e só depois conta o que ficou na fila.
+- **Não fica mais sem responder:** se o Google se calar depois da sua fala, de uma ação ou de um aviso, ela percebe em segundos, cobra a resposta e, se preciso, refaz a ligação sem perder o assunto.
+- **Barulho não a derruba:** cortada por um ruído, ela continua de onde parou; barulho da sala não segura mais os avisos.
+- **Internet que oscila, fone que desconecta, computador que voltou do descanso:** ela religa sozinha, por até 10 minutos.
+- "Fica quieta até terminar" vale só para aquele trabalho. Antes ficava gravado e ela seguia muda nos dias seguintes.
+- **Gasto:** novo ritmo *Ela conta de vez em quando* nos ajustes, para quem usa a chave paga do Google.
+
 ## 1.1.7 — 28/12/2026
 
 - **Não fica mais muda no meio do trabalho:** ela acompanha também os ajudantes (subagentes) que o Kore chama em segundo plano, e só diz que terminou quando todos terminaram.
