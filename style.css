@@ -48,3 +48,6 @@
 .lara-k-nivel { height: 10px; border-radius: 5px; background: #45456e66; overflow: hidden; }
 .lara-k-nivel i { display: block; width: 0; height: 100%; border-radius: 5px; background: #35d6a4; transition: width .08s linear; }
 .lara-k-autor { margin: 0; text-align: center; opacity: .8; }
+.lara-k-doar { justify-items: center; text-align: center; }
+.lara-k-doar .lara-k-linha { justify-content: center; gap: 8px 16px; }
+.lara-k-pix svg { display: block; width: 210px; height: 210px; border-radius: 12px; }

@@ -2,6 +2,10 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.4.0 — 31/12/2026
+
+- **Ajude a melhorar a Lara Live.** No fim dos ajustes e na página do projeto há um QR Code e um código Pix, e o PayPal para quem está fora do Brasil, para quem quiser contribuir com o valor que quiser. É voluntário: a Lara continua de graça, nada muda no uso, e ela não fica pedindo.
+
 ## 1.3.0 — 31/12/2026
 
 - **Três orbes novos, em 3D.** Escolha em ajustes, *Visual*:

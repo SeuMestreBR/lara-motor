@@ -102,6 +102,26 @@ A versão que você tem aparece no fim dos ajustes. O Kore não atualiza plugins
 - *Ela fala, mas não ouve você:* nos ajustes, em **Microfone**, clique em **Testar o microfone** e fale. Se a barra não mexer, escolha outro na lista. Se nenhum funcionar, no Windows, **Configurações → Privacidade → Microfone** precisa estar liberado para aplicativos da área de trabalho.
 - *Diz que a chave não serve:* copie de novo no site do Google, sem espaço no começo ou no fim.
 
+<!-- pix -->
+## Ajude a melhorar a Lara Live
+
+A Lara é de graça e continua assim. Se ela ajuda você, contribua com quanto quiser. É voluntário: nada muda no uso.
+
+**Pix**
+
+<img src="imagens/pix.png" width="230" alt="QR Code do Pix para apoiar a Lara">
+
+Abra o aplicativo do seu banco, escolha **Pix → Ler QR Code** e digite o valor. Pelo celular, use **Pix copia e cola** com este código:
+
+```
+00020126580014br.gov.bcb.pix01368b645c56-f78e-486d-8e33-666a9e61ecb25204000053039865802BR5911SeuMestreBR6006BRASIL62070503***63043AE8
+```
+
+O Pix vai para **SeuMestreBR**. Na hora de confirmar, o banco mostra o nome do titular da conta.
+
+**De fora do Brasil:** [doar pelo PayPal](https://www.paypal.com/donate/?business=jogosvip%40hotmail.com&item_name=Lara%20Live&currency_code=USD), em dólar.
+<!-- /pix -->
+
 ## Usar no OpenCode Desktop (o oficial)
 
 Não precisa compilar nada. O orbe fica por cima da janela do OpenCode, você fala e ela comanda.
