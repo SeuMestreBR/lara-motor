@@ -50,6 +50,8 @@ Fale normalmente, com uma conversa do seu projeto aberta:
 
 **Pode interromper.** Fale por cima dela, com voz normal: ela para e escuta. Enquanto você fala, o andamento do Kore espera; ela atende primeiro o que você pediu e depois conta as novidades, já com as mais recentes.
 
+**O nome é você quem escolhe.** Nos ajustes, em **Nome dela (ou dele)**, escreva Lara, Ricardo ou outro. Para um homem, escolha também uma voz masculina: ele passa a falar de si no masculino. O visual *Mercúrio homem* combina.
+
 **Do seu jeito.** Nos ajustes, em **Como ela deve se comportar**, escreva as suas regras: tom de voz, como tratar você, o que fazer e o que evitar. Valem na hora e ficam guardadas.
 
 **Sempre ativa.** Depois do clique no orbe ela fica ligada até você mandar parar. Se você falar, ela para, escuta, atende e só depois conta o que ficou na fila.
@@ -80,9 +82,11 @@ A legenda em cima do orbe também pode ser ligada e desligada ali.
 
 ## Visual
 
-Seda, Oceano, Brasa e Cristal.
+**Giroscópio**, **Mercúrio mulher** e **Mercúrio homem** são em 3D. O Mercúrio é um metal vivo: muda de forma sozinho e, na hora de falar, vira um rosto, de mulher ou de homem. Os outros são Seda, Oceano, Brasa e Cristal, mais leves.
 
-![Os quatro orbes: Seda, Oceano, Brasa e Cristal](imagens/orbes.jpg)
+> ⚠️ **Os dois Mercúrios exigem muito da placa de vídeo.** São os mais pesados de todos. Em computador simples, sem placa de vídeo dedicada ou na bateria, prefira o Giroscópio ou, mais leves ainda, os outros quatro. Se travar ou esquentar, troque em ajustes, *Visual*.
+
+![Os orbes: Giroscópio, Mercúrio com espinhos, Mercúrio mulher, Mercúrio homem, Seda, Oceano, Brasa e Cristal](imagens/orbes.jpg)
 
 ## Atualizar e remover
 
@@ -112,7 +116,7 @@ Detalhes: `INTEGRAR.md`, parte F.
 ## O que tem aqui
 
 - `lara.js` — o motor: ouve, fala, deixa interromper, executa ações, volta sozinho se a ligação cair
-- `orbe.js` — o visual: quatro orbes que reagem à voz
+- `orbe.js` — o visual: sete orbes que reagem à voz
 - `exemplo.html` — uma página completa e simples para copiar
 - `INTEGRAR.md` — **passo a passo para outra IA colocar em qualquer sistema**
 - `kore/` — o plugin do Kore (`index.js`, na raiz do repositório, é ele já montado)
@@ -148,7 +152,7 @@ Com React, Vue e parecidos: `import './lara.js'; import './orbe.js'` e use `wind
 
 `new LaraOrbe(lugar, lara, opcoes)` ou `LaraOrbe.flutuar(lara, opcoes)`. Clicou, conversa; clicou de novo, encerra.
 
-- `tema`: `seda`, `oceano`, `brasa`, `cristal` · `tamanho` em pixels · `cores`: três cores suas, `['#7c5cff', '#ff5ca8', '#38d6ff']` · `rotulo` para leitor de tela
+- `tema`: `giroscopio`, `mercurio` (em 3D), `seda`, `oceano`, `brasa`, `cristal` · `tamanho` em pixels · `cores`: três cores suas, `['#7c5cff', '#ff5ca8', '#38d6ff']` · `rotulo` para leitor de tela
 - no flutuante: `lado` (`direita` ou `esquerda`), `legenda` (`true`)
 - `orbe.tema('brasa')`, `orbe.pintar(cores)`, `orbe.janela()` (por cima de tudo, no Chrome e no Edge), `orbe.mostrar('falando', 0.7)` (só para ver), `orbe.destruir()`
 - `LaraOrbe.temas`: a lista, para montar um seletor

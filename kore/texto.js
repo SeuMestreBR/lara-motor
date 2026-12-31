@@ -55,7 +55,7 @@
   /** Guarda (ou atualiza) uma conversa. As mais antigas saem quando passa do limite. */
   const anotar = (ler, por, nova) => { const todas = lerTudo(ler).filter((x) => x.quando !== nova.quando); todas.push(nova); let t; while ((t = JSON.stringify(todas)).length > GUARDA && todas.length > 1) todas.shift(); por('transcricao', t); };
   const data = (n) => new Date(n).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const emTexto = (x) => `${x.titulo || 'Conversa'} — ${data(x.quando)}\n\n${x.falas.map((f) => `${f.quem === 'lara' ? 'Lara' : 'Você'}: ${f.texto.trim()}`).join('\n')}\n`;
+  const emTexto = (x) => `${x.titulo || 'Conversa'} — ${data(x.quando)}\n\n${x.falas.map((f) => `${f.quem === 'lara' ? x.ela || 'Lara' : 'Você'}: ${f.texto.trim()}`).join('\n')}\n`;
   const copiar = async (texto) => {
     try { await navigator.clipboard.writeText(texto); return true; } catch { /* o Kore pode não deixar: vai do jeito antigo */ }
     const t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;

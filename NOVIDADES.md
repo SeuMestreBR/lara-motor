@@ -2,6 +2,16 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.3.0 — 31/12/2026
+
+- **Três orbes novos, em 3D.** Escolha em ajustes, *Visual*:
+  - **Giroscópio:** anéis de titânio girando um dentro do outro, em volta de uma estrela que cresce com a voz.
+  - **Mercúrio mulher** e **Mercúrio homem:** metal vivo, que alterna gota, espinhos e pontas por conta própria. Na hora de falar, vira um rosto que mexe a boca: de mulher, com cabelo, ou de homem.
+- **Escolha o nome dela, ou dele.** Em ajustes, *Nome dela (ou dele)*: Lara, Ricardo, o que você quiser. Com voz masculina, fala de si como homem. O nome vale na conversa, na transcrição e no título das conversas novas. Em branco, continua Lara.
+- Nos orbes novos, raios em volta = ela falando; anéis entrando = ela ouvindo você.
+- ⚠️ **Os dois Mercúrios exigem muito da placa de vídeo.** São os orbes mais pesados de todos. Em computador simples, sem placa de vídeo dedicada ou na bateria, prefira o Giroscópio ou, mais leves ainda, Seda, Oceano, Brasa e Cristal. Se o computador não der conta, a nitidez diminui sozinha; se ainda assim travar ou esquentar, troque o orbe em ajustes, *Visual*.
+- Os quatro orbes de antes continuam iguais. No plugin do OpenCode, os novos ainda não aparecem.
+
 ## 1.2.0 — 30/12/2026
 
 - **Sempre ativa:** não se desliga mais por silêncio nem por tempo. Só para se você disser *"entra em modo de espera"* ou clicar no orbe. "Obrigado" e "tchau" não encerram.

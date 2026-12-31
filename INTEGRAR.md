@@ -89,7 +89,7 @@ LaraOrbe.flutuar(lara);                                     // orbe no canto, co
 // ou, num lugar da página:  new LaraOrbe('#lugar', lara, { tamanho: 260 });
 ```
 
-- Visual: `tema` = `seda`, `oceano`, `brasa` ou `cristal`; `cores: ['#7c5cff', '#ff5ca8', '#38d6ff']` usa as cores da marca; `tamanho` em pixels.
+- Visual: `tema` = `giroscopio`, `mercuria` (rosto de mulher), `mercurio` (rosto de homem) (em 3D, pedem mais da placa de vídeo), `seda`, `oceano`, `brasa` ou `cristal`; `cores: ['#7c5cff', '#ff5ca8', '#38d6ff']` usa as cores da marca; `tamanho` em pixels.
 - Quem já tem um botão próprio não precisa do orbe: `botao.onclick = () => lara.abrir()`. **Sempre dentro de um clique**: fora dele o navegador não libera som nem microfone.
 - Mudou de tela? `lara.informar('abriu o pedido 9')`. Terminou algo demorado? `lara.contar('o relatório ficou pronto')`: ela avisa em voz alta, na vez dela, sem cortar a pessoa. Andamento que muda toda hora: use `{ chave: 'pedido-9', passageira: true }`, e só o mais novo é contado.
 

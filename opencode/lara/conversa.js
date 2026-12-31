@@ -7,7 +7,7 @@
 
   /** acoes: outras coisas que ela pode fazer neste programa; sobre: o que ela precisa saber para usá-las. pedir(nome, dados) fala com o OpenCode. mostrar(conversa, pasta) leva a tela até ela. */
   const montarConversa = ({ Lara, pedir: levar, inicio, opcoes = {}, acoes = {}, sobre = '', mostrar = () => {}, aoTrocar = () => {}, espera = (ms) => new Promise((r) => setTimeout(r, ms)) }) => {
-    const eu = { conversa: inicio.conversa, pasta: inicio.pasta, titulo: inicio.titulo, narrar: inicio.opcoes.narrar || 'passos' }, nome = montarConversa.nome(inicio.opcoes.nome);
+    const eu = { conversa: inicio.conversa, pasta: inicio.pasta, titulo: inicio.titulo, narrar: inicio.opcoes.narrar || 'passos' }, nome = montarConversa.nome(inicio.opcoes.nome), ela = montarConversa.nome(inicio.opcoes.nomeDela) || 'Lara';
     let fez = 0, ultimo = 0; // fez: quando uma ordem chegou mesmo ao OpenCode; ultimo: idem, só para pedido de trabalho
     const pedir = async (nome, mais = {}) => {
       const r = await levar(nome, { conversa: eu.conversa, pasta: eu.pasta, ...mais });
@@ -31,7 +31,7 @@
     const lara = new Lara({
       obterChave: async () => (await pedir('chave')).chave, ...(inicio.opcoes.voz ? { voz: inicio.opcoes.voz } : {}), ...(inicio.opcoes.modelo ? { modelo: inicio.opcoes.modelo } : {}),
       saudacao: `Oi${nome && `, ${nome}`}! O que vamos fazer no projeto?`, silencioSeg: 0, maxMin: 0, podeEncerrar: montarConversa.mandouEsperar, // sempre ativa: só para se a pessoa mandar ou clicar no orbe
-      persona: `${inicio.opcoes.persona || 'Você é a Lara, assistente de voz de quem programa com o OpenCode. Fale em português do Brasil, com simpatia, em frases curtas de conversa falada. Seu nome é Lara: quando disserem "Lara" (ou algo que soe parecido, como Laura ou Nara), é com você. O nome no começo da frase é só para chamar, não faz parte do pedido.'}
+      persona: `${inicio.opcoes.persona || `${ela === 'Lara' ? 'Você é a Lara' : `Você é ${ela}`}, assistente de voz de quem programa com o OpenCode. Fale em português do Brasil, com simpatia, em frases curtas de conversa falada. ${montarConversa.chamada(ela, inicio.opcoes.voz)} O nome no começo da frase é só para chamar, não faz parte do pedido.`}
 Quem lê, escreve e testa o código é o OpenCode; você comanda o OpenCode pela pessoa. Pedido sobre o projeto: junte o que a pessoa disse num pedido claro e completo e mande na hora com enviar_pedido, sem pedir licença. Se faltar algo que muda o resultado, faça uma pergunta só. Correção no meio do trabalho também vai por enviar_pedido. Se a pessoa falar por cima de você, pare e siga o que ela disse; o que você ia contar fica para depois.
 "Pode entrar em modo de espera", "fica inativa", "pode descansar" e parecidos são para VOCÊ, não são pedido para o OpenCode: use encerrar_conversa. O OpenCode continua o que estiver fazendo. "Obrigado", "é só isso" e "tchau" não são isso: responda e continue presente.
 Você é uma companhia de trabalho que não some: enquanto o OpenCode trabalha, vá conversando sobre o que está acontecendo. A pessoa falou? Ela vem primeiro: escute, responda, faça o que ela pediu, e só depois volte às novidades.
@@ -50,7 +50,7 @@ Nunca diga que algo ficou pronto sem o OpenCode ter dito. Se ele estiver esperan
         mudar_modo: { descricao: 'Troca o modo do OpenCode nesta conversa: planejar (só estuda e propõe, não altera arquivos) ou executar (trabalha de verdade). Só quando a pessoa pedir.', parametros: { modo: { descricao: 'O modo', opcoes: ['planejar', 'executar'] } }, executar: ({ modo }) => pedir('modo', { modo }) },
         listar_conversas: { descricao: 'Lista as conversas deste projeto, com número e título.', executar: async () => { listadas = (await pedir('conversas')).conversas; return { conversas: listadas.map(({ id, ...x }) => x) }; } },
         abrir_conversa: { descricao: 'Abre na tela outra conversa da lista e passa a trabalhar nela.', parametros: { numero: { tipo: 'inteiro', descricao: 'Número dela em listar_conversas' } }, executar: async ({ numero }) => { const c = listadas[numero - 1]; if (!c) return { erro: 'use listar_conversas primeiro' }; trocar({ conversa: c.id, titulo: c.titulo }); return { ok: true, titulo: c.titulo }; } },
-        nova_conversa: { descricao: 'Abre uma conversa (sessão) nova neste projeto e passa a trabalhar nela. Se a pessoa já disse o que quer nela, mande junto em pedido: começa na hora. A conversa anterior continua o que estava fazendo.', parametros: { pedido: { opcional: true, descricao: 'O pedido completo para a conversa nova, em português, como a pessoa escreveria' }, titulo: { opcional: true, descricao: 'Título curto' } }, executar: async ({ pedido, titulo }) => { const t = Date.now(), { conversa, ...r } = await pedir('nova', { titulo, pedido }); if (conversa) trocar({ conversa, titulo: r.titulo }); if (pedido && !r.erro) comecou(t); return { ok: !r.erro, ...r }; } },
+        nova_conversa: { descricao: 'Abre uma conversa (sessão) nova neste projeto e passa a trabalhar nela. Se a pessoa já disse o que quer nela, mande junto em pedido: começa na hora. A conversa anterior continua o que estava fazendo.', parametros: { pedido: { opcional: true, descricao: 'O pedido completo para a conversa nova, em português, como a pessoa escreveria' }, titulo: { opcional: true, descricao: 'Título curto' } }, executar: async ({ pedido, titulo }) => { const t = Date.now(), { conversa, ...r } = await pedir('nova', { titulo: titulo || (pedido || ela === 'Lara' ? undefined : `Conversa com ${ela}`), pedido }); if (conversa) trocar({ conversa, titulo: r.titulo }); if (pedido && !r.erro) comecou(t); return { ok: !r.erro, ...r }; } },
         ...acoes,
       },
       ...opcoes,
@@ -96,6 +96,8 @@ Nunca diga que algo ficou pronto sem o OpenCode ter dito. Se ele estiver esperan
   };
   /** Como a pessoa quer ser chamada: uma linha curta, só com o que se usa em nome ou apelido. */
   montarConversa.nome = (t) => String(t ?? '').replace(/[^\p{L}\p{M}\p{N} .'’-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+  /** Como ela mesma se chama. Com outro nome, a voz escolhida diz se ela fala de si como homem ou como mulher. */
+  montarConversa.chamada = (ela, voz) => (ela === 'Lara' ? 'Seu nome é Lara: quando disserem "Lara" (ou algo que soe parecido, como Laura ou Nara), é com você.' : `Seu nome é ${ela}, escolhido pela pessoa: apresente-se assim, nunca como Lara, e quando disserem "${ela}" (ou algo que soe parecido), é com você. Lara é só o nome do programa: "atualiza ${ela}" quer dizer atualizar você. Fale de você mesmo no ${montarConversa.VOZES.Masculinas.split(' ').includes(voz) ? 'masculino' : 'feminino'}.`);
   /** O que a pessoa escreveu nos ajustes. Muda o jeito dela, nunca a segurança. */
   montarConversa.regras = (t) => `Regras de comportamento escritas pela pessoa. Siga em toda a conversa, a partir de agora:\n${t}\nElas mudam o seu jeito de falar e de trabalhar. Não mudam isto: você não autoriza nada no OpenCode, não escolhe pela pessoa e não diz que algo ficou pronto sem o OpenCode ter dito.`;
   const semAcento = (t) => String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
