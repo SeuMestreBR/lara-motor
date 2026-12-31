@@ -13,7 +13,8 @@ Você recebeu o código-fonte de um motor de voz em tempo real com visual. Siga 
 - `exemplo.html` — os dois funcionando juntos.
 - `chave/` — a rota que protege a chave do Google (PHP, Node, Python).
 - `opencode/lara/` — integração pronta com o OpenCode Desktop e o de terminal (parte F).
-- `LEIA-ME.md` — todas as opções, ações, comandos e eventos.
+- `idiomas/` — opcional: as frases do motor em inglês. Carregue `idioma.js` e `en.js` **antes** de `lara.js`, chame `laraIdioma.usar('en')` e crie a Lara com `idioma: 'en-US'`. Sem isto, tudo em português.
+- `LEIA-ME.md` — todas as opções, ações, comandos e eventos (em inglês: `README.en.md`).
 
 **Regras que não se negociam**
 

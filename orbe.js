@@ -11,6 +11,8 @@
  */
 (() => {
   'use strict';
+  /** A frase no idioma escolhido (idiomas/idioma.js); sem ele, em português. */
+  const fr = (s, ...v) => (globalThis.laraIdioma ? laraIdioma.t(s, ...v) : typeof s === 'string' ? s : s.reduce((a, x, i) => a + v[i - 1] + x));
   const TEMAS = {
     seda: { nome: 'Seda', cores: ['#6a4dff', '#ff4f9a', '#37d0ff'], glsl: `
       vec3 tema(vec3 n, float t){ // fitas de luz dobrando dentro do vidro
@@ -206,7 +208,7 @@ ${rosto}
       for (const [k, f] of Object.entries(this.ouvintes || {})) this.lara.removeEventListener(k, f); this.lara = lara; this.ouvintes = null;
       if (lara) { this.ouvintes = { estado: () => this.dizer(), fim: (e) => { if (e.detail.erro) this.erroAte = Date.now() + 5000; this.dizer(); } }; for (const [k, f] of Object.entries(this.ouvintes)) lara.addEventListener(k, f); } this.dizer(); return this;
     }
-    dizer() { const e = this.lara?.estado || 'parada'; this.botao.setAttribute('aria-label', e === 'parada' ? this.o.rotulo : `${DIZ[e]}. Clique para encerrar`); this.botao.setAttribute('aria-pressed', String(e !== 'parada')); this.botao.dataset.estado = e; }
+    dizer() { const e = this.lara?.estado || 'parada'; this.botao.setAttribute('aria-label', e === 'parada' ? this.o.rotulo : fr`${fr(DIZ[e])}. Clique para encerrar`); this.botao.setAttribute('aria-pressed', String(e !== 'parada')); this.botao.dataset.estado = e; }
     /** A janela onde o orbe está manda no ritmo: a página de trás pode estar escondida. Parado, desenha mais devagar para poupar o aparelho. */
     pedir(f) { const j = this.botao.ownerDocument.defaultView || window, lento = this.calmo || (!this.demo && (this.lara?.estado || 'parada') === 'parada' && this.peso.vivo < 0.02); if (lento) setTimeout(() => j.requestAnimationFrame(f), 25); else j.requestAnimationFrame(f); }
 
@@ -274,7 +276,7 @@ ${rosto}
       Object.assign(cx.style, { position: 'fixed', bottom: '18px', [o.lado === 'esquerda' ? 'left' : 'right']: '18px', zIndex: '2147483000', display: 'flex', flexDirection: 'column', alignItems: o.lado === 'esquerda' ? 'flex-start' : 'flex-end', gap: '8px', pointerEvents: 'none' });
       Object.assign(fala.style, { maxWidth: 'min(320px, calc(100vw - 36px))', background: 'rgba(14,14,26,.92)', color: '#f3f1ff', font: '14px/1.45 system-ui, sans-serif', padding: '9px 13px', borderRadius: '14px', boxShadow: '0 6px 24px rgba(0,0,0,.35)', display: 'none', overflowWrap: 'anywhere' }); fala.setAttribute('role', 'status');
       cx.append(fala); document.body.append(cx); const orbe = new LaraOrbe(cx, lara, o); orbe.botao.style.pointerEvents = 'auto'; let some; const diz = (t, ms = 0) => { clearTimeout(some); fala.textContent = t; fala.style.display = t && o.legenda ? 'block' : 'none'; if (ms) some = setTimeout(() => diz(''), ms); };
-      const ultima = () => { const u = lara.conversa.at(-1); if (u) diz(`${u.quem === 'lara' ? '' : 'Você: '}${u.texto.trim().slice(-220)}`, 7000); }, fs = { ouvido: ultima, falado: ultima, estado: (e) => { if (e.detail === 'conectando') diz(DIZ.conectando); else if (e.detail === 'ouvindo' && fala.textContent === DIZ.conectando) diz('Pode falar', 3000); }, fim: (e) => diz(e.detail.erro || '', 8000) };
+      const ultima = () => { const u = lara.conversa.at(-1); if (u) diz(`${u.quem === 'lara' ? '' : fr`Você: `}${u.texto.trim().slice(-220)}`, 7000); }, fs = { ouvido: ultima, falado: ultima, estado: (e) => { if (e.detail === 'conectando') diz(fr(DIZ.conectando)); else if (e.detail === 'ouvindo' && fala.textContent === fr(DIZ.conectando)) diz(fr`Pode falar`, 3000); }, fim: (e) => diz(fr(e.detail.erro || ''), 8000) };
       for (const [k, f] of Object.entries(fs)) lara.addEventListener(k, f); const fim = orbe.destruir.bind(orbe); orbe.destruir = () => { clearTimeout(some); for (const [k, f] of Object.entries(fs)) lara.removeEventListener(k, f); fim(); cx.remove(); }; return orbe;
     }
   }

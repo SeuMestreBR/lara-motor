@@ -9,6 +9,8 @@
  */
 (() => {
   'use strict';
+  /** A frase no idioma escolhido (idiomas/idioma.js); sem ele, em português. */
+  const fr = (s, ...v) => (globalThis.laraIdioma ? laraIdioma.t(s, ...v) : typeof s === 'string' ? s : s.reduce((a, x, i) => a + v[i - 1] + x));
   const GOOGLE = 'wss://generativelanguage.googleapis.com';
   const PADRAO = {
     chave: '',             // chave do Google. Só em programa seu: em site público use obterChave
@@ -148,7 +150,7 @@
         };
         ws.onclose = (e) => {
           clearTimeout(prazo);
-          if (!pronto) return falha(new Error(e.reason || `conexão recusada (${e.code})`));
+          if (!pronto) return falha(new Error(e.reason || fr`conexão recusada (${e.code})`));
           if (this.vez === vez && this.ws === ws) this.religar(vez, e.reason);
         };
       });
@@ -157,15 +159,15 @@
     montar(simples) {
       const o = this.o, geral = { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: o.voz } } } };
       if (o.idioma) geral.speechConfig.languageCode = o.idioma;
-      const texto = [o.persona, `Agora são ${new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short' })}.`, o.contexto && `Informações do sistema:\n${o.contexto}`,
-        o.microfone && 'Toda fala que chega é com você: responda sempre e logo, nem que seja só "certo". Mensagem entre colchetes é do programa: quando pedir para contar algo, conte em voz alta na hora. Nunca fique calada esperando.',
-        Object.keys(o.acoes).length && 'Para consultar ou mudar algo, use as ações. Só diga que fez depois que a ação responder que deu certo.',
-        this.jaAbriu && !this.retomar && this.conversa.length && `A ligação caiu e voltou. Continue de onde parou, sem se apresentar de novo:\n${this.conversa.slice(-20).map((f) => `${f.quem}: ${f.texto}`).join('\n')}`].filter(Boolean).join('\n\n');
+      const texto = [o.persona, fr`Agora são ${new Date().toLocaleString(o.idioma || 'pt-BR', { dateStyle: 'full', timeStyle: 'short' })}.`, o.contexto && fr`Informações do sistema:\n${o.contexto}`,
+        o.microfone && fr`Toda fala que chega é com você: responda sempre e logo, nem que seja só "certo". Mensagem entre colchetes é do programa: quando pedir para contar algo, conte em voz alta na hora. Nunca fique calada esperando.`,
+        Object.keys(o.acoes).length && fr`Para consultar ou mudar algo, use as ações. Só diga que fez depois que a ação responder que deu certo.`,
+        this.jaAbriu && !this.retomar && this.conversa.length && fr`A ligação caiu e voltou. Continue de onde parou, sem se apresentar de novo:\n${this.conversa.slice(-20).map((f) => `${f.quem}: ${f.texto}`).join('\n')}`].filter(Boolean).join('\n\n');
       const acoes = Object.entries(o.acoes).map(([name, a]) => {
         const ps = parametrosDe(a), obrig = ps.filter((p) => !p.opcional).map((p) => p.nome);
         return { name, description: a.descricao, parameters: { type: 'OBJECT', properties: Object.fromEntries(ps.map((p) => [p.nome, { type: TIPOS[p.tipo] || 'STRING', ...(p.descricao ? { description: p.descricao } : {}), ...(p.opcoes ? { enum: p.opcoes } : {}) }])), ...(obrig.length ? { required: obrig } : {}) } };
       });
-      acoes.push({ name: 'encerrar_conversa', description: `Encerra a conversa e deixa você em espera, com o microfone desligado. Use ${o.podeEncerrar ? 'SÓ quando a pessoa mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar. "Obrigado", "é só isso" e "tchau" não encerram: responda e continue ouvindo' : 'quando a pessoa se despedir, disser que é só isso, ou mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar'}. Nunca use por conta própria, por silêncio nem porque um trabalho terminou.`, parameters: { type: 'OBJECT', properties: {} } });
+      acoes.push({ name: 'encerrar_conversa', description: fr`Encerra a conversa e deixa você em espera, com o microfone desligado. Use ${o.podeEncerrar ? fr`SÓ quando a pessoa mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar. "Obrigado", "é só isso" e "tchau" não encerram: responda e continue ouvindo` : fr`quando a pessoa se despedir, disser que é só isso, ou mandar VOCÊ entrar em modo de espera, ficar inativa, descansar, dormir ou se desligar`}. Nunca use por conta própria, por silêncio nem porque um trabalho terminou.`, parameters: { type: 'OBJECT', properties: {} } });
       if (!this.retomar) this.sessao++;
       const s = { model: `models/${o.modelo.replace(/^models\//, '')}`, generationConfig: geral, systemInstruction: { parts: [{ text: texto }] }, tools: [{ functionDeclarations: acoes }], inputAudioTranscription: {}, outputAudioTranscription: {} };
       if (simples !== true) {
@@ -181,7 +183,7 @@
       const primeira = !this.jaAbriu; this.jaAbriu = this.pronta = true; this.vaiCair = false; this.atividade = Date.now(); this.situar();
       const guardados = this.pendentes.splice(0); if (this.o.som && this.pessoaFala && !guardados.some((m) => m.realtimeInput?.activityStart)) this.enviar({ realtimeInput: { activityStart: {} } }); // caiu no meio da fala dela
       for (const m of guardados) this.enviar(m);
-      if (primeira && this.o.saudacao) this.ocupada = true, this.enviarTexto(`[início da conversa] Cumprimente a pessoa dizendo, com naturalidade: ${this.o.saudacao}`);
+      if (primeira && this.o.saudacao) this.ocupada = true, this.enviarTexto(fr`[início da conversa] Cumprimente a pessoa dizendo, com naturalidade: ${this.o.saudacao}`);
     }
 
     /** O Google limita o tempo de cada ligação: reabre de onde parou, sem a pessoa perceber. Internet que oscila não encerra: insiste por 10 minutos. */
@@ -213,16 +215,16 @@
         if (agora - Math.max(this.entendeu, this.cobrouEm, this.vozReal < this.entendeu + 3000 ? this.vozReal : 0) < 5000) return;
         const dito = this.conversa.filter((f) => f.quem === 'pessoa').at(-1)?.texto.trim().slice(-600) || ''; this.cortada = null; this.cobrouEm = agora;
         if (++this.cobrancas > 3) { this.entendeu = 0; this.cobrancas = 0; return; } if (this.cobrancas === 2) this.reconectar('não respondeu');
-        this.ocupada = true; return this.enviarTexto(`[aviso do programa: a pessoa falou com você e ficou sem resposta] Ela disse: "${dito}". Responda agora, em voz alta. Se for um pedido, faça.`);
+        this.ocupada = true; return this.enviarTexto(fr`[aviso do programa: a pessoa falou com você e ficou sem resposta] Ela disse: "${dito}". Responda agora, em voz alta. Se for um pedido, faça.`);
       }
       // 2. uma ação terminou e ela não disse nada
-      if (this.acaoEm && this.acaoEm >= this.respondeu && agora - this.acaoEm > 6000) { this.acaoEm = 0; if (this.fila.length) this.ocupada = false; else { this.ocupada = true; this.enviarTexto('[aviso do programa: a ação terminou e você ficou calada] Conte agora, em uma frase, o resultado para a pessoa.'); } return; }
+      if (this.acaoEm && this.acaoEm >= this.respondeu && agora - this.acaoEm > 6000) { this.acaoEm = 0; if (this.fila.length) this.ocupada = false; else { this.ocupada = true; this.enviarTexto(fr`[aviso do programa: a ação terminou e você ficou calada] Conte agora, em uma frase, o resultado para a pessoa.`); } return; }
       // 3. pediram para ela contar uma novidade e ela não contou
       if (this.contando && !this.contando.comecou && agora - this.contando.quando > 7000) { this.recontar(); this.ocupada = false; if (++this.ignoradas >= 2) { this.ignoradas = 0; this.reconectar('não contou a novidade'); } return; }
       // 4. foi cortada por um barulho: ninguém disse nada, então ela continua
       const c = this.cortada; if (c) {
         if (this.entendeu > c.quando - 1500 || c.novidade || this.fila.length || this.mudo) this.cortada = null;
-        else if (agora - Math.max(c.quando, this.vozReal) > 2500) { this.cortada = null; if (++this.barulhos <= 2) { this.ocupada = true; this.enviarTexto('[aviso do programa: foi só um barulho, ninguém falou] Continue de onde você parou, sem comentar isto.'); } }
+        else if (agora - Math.max(c.quando, this.vozReal) > 2500) { this.cortada = null; if (++this.barulhos <= 2) { this.ocupada = true; this.enviarTexto(fr`[aviso do programa: foi só um barulho, ninguém falou] Continue de onde você parou, sem comentar isto.`); } }
       }
     }
     /** Há quanto tempo (ms) ela não diz nada. */
@@ -352,20 +354,20 @@
       this.emAcao--; this.atividade = Date.now(); if (this.ocupada) this.ocupada = true; // a espera pela resposta começa agora
       const validas = respostas.filter((r) => r && !this.canceladas?.delete(r.id));
       if (!validas.length) return; this.acaoEm = Date.now();
-      if (sessao !== this.sessao) return this.enviarTexto(`[resultado do que você pediu antes de a ligação cair] ${JSON.stringify(validas.map((r) => ({ [r.name]: r.response })))}`); // ligação nova não conhece o pedido antigo
+      if (sessao !== this.sessao) return this.enviarTexto(fr`[resultado do que você pediu antes de a ligação cair] ${JSON.stringify(validas.map((r) => ({ [r.name]: r.response })))}`); // ligação nova não conhece o pedido antigo
       this.enviar({ toolResponse: { functionResponses: validas } });
     }
     ultimasFalas() { const de = (q) => this.conversa.filter((f) => f.quem === q).slice(-2).map((f) => f.texto).join(' '); return [de('pessoa'), de('lara')]; }
     async umaAcao(id, nome, args, vez) {
-      if (nome === 'encerrar_conversa') { if (this.o.podeEncerrar) { let sim; for (let n = 0; n < 8 && !(sim = this.o.podeEncerrar(...this.ultimasFalas())); n++) await new Promise((r) => setTimeout(r, 200)); if (!sim) return { erro: 'A pessoa não mandou você entrar em espera. Continue na conversa: responda ao que ela disse.' }; } /* a transcrição pode chegar depois da ação */ this.despedida = Date.now(); if (this.falouNoTurno) return null; return { ok: true, instrucao: 'Confirme em uma frase bem curta, como "Certo, fico em espera" ou uma despedida. Não faça pergunta.' }; }
-      const a = Object.hasOwn(this.o.acoes, nome) && this.o.acoes[nome]; if (!a) return { erro: 'essa ação não existe' };
+      if (nome === 'encerrar_conversa') { if (this.o.podeEncerrar) { let sim; for (let n = 0; n < 8 && !(sim = this.o.podeEncerrar(...this.ultimasFalas())); n++) await new Promise((r) => setTimeout(r, 200)); if (!sim) return { erro: fr`A pessoa não mandou você entrar em espera. Continue na conversa: responda ao que ela disse.` }; } /* a transcrição pode chegar depois da ação */ this.despedida = Date.now(); if (this.falouNoTurno) return null; return { ok: true, instrucao: fr`Confirme em uma frase bem curta, como "Certo, fico em espera" ou uma despedida. Não faça pergunta.` }; }
+      const a = Object.hasOwn(this.o.acoes, nome) && this.o.acoes[nome]; if (!a) return { erro: fr`essa ação não existe` };
       const falta = parametrosDe(a).filter((p) => !p.opcional && (args[p.nome] === undefined || args[p.nome] === '')).map((p) => p.nome);
-      if (falta.length) return { erro: `faltou informar: ${falta.join(', ')}` };
+      if (falta.length) return { erro: fr`faltou informar: ${falta.join(', ')}` };
       if (a.confirmar) { // quem trava é o programa: a IA não consegue pular
-        const sim = await (this.o.confirmar ? this.o.confirmar(nome, args, a.descricao) : window.confirm(`Autoriza? ${a.descricao}\n\n${JSON.stringify(args, null, 2)}`));
-        if (sim !== true) return { erro: 'a pessoa não autorizou; não foi feito' };
+        const sim = await (this.o.confirmar ? this.o.confirmar(nome, args, a.descricao) : window.confirm(fr`Autoriza? ${a.descricao}\n\n${JSON.stringify(args, null, 2)}`));
+        if (sim !== true) return { erro: fr`a pessoa não autorizou; não foi feito` };
       }
-      if (this.vez !== vez || this.canceladas?.has(id)) return { erro: 'cancelado; não foi feito' };
+      if (this.vez !== vez || this.canceladas?.has(id)) return { erro: fr`cancelado; não foi feito` };
       this.avisar('acao', { nome, argumentos: args });
       return a.executar(args);
     }
@@ -381,7 +383,7 @@
     /** Corta a fala dela agora. calar(true) também joga fora o resto desta resposta, que ainda está chegando. */
     calar(resto = false) { if (resto) this.surda = !!this.falouNoTurno; this.o.som?.calar(); if (this.saida) { this.saida.port.postMessage('limpar'); this.limpezas++; } this.filaVoz = 0; this.nivelVoz = 0; this.abafar(false); }
     /** Escreve para ela em vez de falar. */
-    texto(t) { for (const x of this.fila?.filter((y) => y.quieta) || []) { this.fila.splice(this.fila.indexOf(x), 1); this.enviarTexto(`[informação do sistema, não responda agora] ${x.t}`, false); x.ok(true); } // o que ela precisava saber chega antes
+    texto(t) { for (const x of this.fila?.filter((y) => y.quieta) || []) { this.fila.splice(this.fila.indexOf(x), 1); this.enviarTexto(fr`[informação do sistema, não responda agora] ${x.t}`, false); x.ok(true); } // o que ela precisava saber chega antes
       this.calar(); this.ocupada = true; const u = this.conversa.at(-1); if (u) u.fechada = true; this.conversa.push({ quem: 'pessoa', texto: t, fechada: true }); this.atividade = Date.now(); this.situar(); this.enviarTexto(t); }
     /** Conta algo a ela sem que ela responda: "a pessoa abriu o pedido 9". */
     informar(t) { return this.guardar({ t, quieta: true }); }
@@ -409,15 +411,15 @@
     }
     escoar() {
       if (this.estado === 'parada' || !this.livre) return; if (this.contando && !this.contando.comecou && this.contando.quando > Date.now() - 7000) return; this.contando = null; if (!this.fila.length) { this.filaDesde = 0; return; } this.filaDesde = 0;
-      const contar = []; for (const x of this.fila.splice(0)) { const t = typeof x.t === 'function' ? x.t() : x.t; if (!t) { x.ok(false); continue; } if (x.quieta) this.enviarTexto(`[informação do sistema, não responda agora] ${t}`, false); else contar.push({ ...x, texto: t }); x.ok(true); }
+      const contar = []; for (const x of this.fila.splice(0)) { const t = typeof x.t === 'function' ? x.t() : x.t; if (!t) { x.ok(false); continue; } if (x.quieta) this.enviarTexto(fr`[informação do sistema, não responda agora] ${t}`, false); else contar.push({ ...x, texto: t }); x.ok(true); }
       if (!contar.length) return;
       this.contando = { itens: contar, comecou: false, quando: Date.now() }; this.ocupada = true; this.atividade = Date.now();
-      this.enviarTexto(`[novidade do sistema, a pessoa não disse isto; conte a ela agora] ${contar.length > 1 ? `São ${contar.length} novidades. Conte todas, em poucas palavras:\n\n` : ''}${contar.map((x) => x.texto).join('\n\n')}`); this.situar();
+      this.enviarTexto(fr`[novidade do sistema, a pessoa não disse isto; conte a ela agora] ${contar.length > 1 ? fr`São ${contar.length} novidades. Conte todas, em poucas palavras:\n\n` : ''}${contar.map((x) => x.texto).join('\n\n')}`); this.situar();
     }
     /** Foi interrompida antes de terminar de contar uma novidade: ela volta para a fila, uma vez só. */
     recontar() {
       const c = this.contando; this.contando = null; if (!c || (c.comecou && !this.falouNoTurno && !this.o.som && this.filaVoz < 24000)) return; // faltava menos de 1 s: já contou
-      const voltam = !c.comecou ? c.itens.filter((x) => !x.passageira).map((x) => ({ ...x, vezes: (x.vezes || 0) + 1 })).filter((x) => x.vezes < 6) /* nem começou a contar: volta como estava */ : c.itens.filter((x) => !x.passageira && !x.voltou).map((x) => ({ ...x, voltou: true, t: () => { const t = typeof x.t === 'function' ? x.t() : x.t; return t && `(você ia contar isto e a pessoa falou na hora; conte agora, sem repetir o que ela já ouviu) ${t}`; } }));
+      const voltam = !c.comecou ? c.itens.filter((x) => !x.passageira).map((x) => ({ ...x, vezes: (x.vezes || 0) + 1 })).filter((x) => x.vezes < 6) /* nem começou a contar: volta como estava */ : c.itens.filter((x) => !x.passageira && !x.voltou).map((x) => ({ ...x, voltou: true, t: () => { const t = typeof x.t === 'function' ? x.t() : x.t; return t && fr`(você ia contar isto e a pessoa falou na hora; conte agora, sem repetir o que ela já ouviu) ${t}`; } }));
       this.fila.unshift(...voltam.filter((x) => !x.chave || !this.fila.some((y) => y.chave === x.chave)));
     }
     silenciar(v = !this.mudo) { this.mudo = !!v; if (this.mudo && this.pessoaFala && !this.o.som) this.pessoaParou(true); }

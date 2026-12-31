@@ -2,6 +2,20 @@
 
 Para saber qual você tem: ajustes da Lara, no fim da tela, ou **Plugins instalados** no Kore. Para atualizar, instale de novo pelo mesmo endereço: a chave e os ajustes continuam.
 
+## 1.5.0 — 31/12/2026
+
+- **A Lara agora fala inglês também.** Em ajustes, a primeira opção é *Idioma*: automático (o mesmo do Kore), português ou inglês. Mudam juntos os botões, a legenda, a voz e o jeito de entender você, e a troca é na hora. Se houver conversa aberta, ela encerra: clique no orbe para recomeçar.
+- Quem já usa continua em português até trocar. Instalação nova começa no idioma do Kore.
+- A página do projeto ganhou uma [versão em inglês](https://github.com/SeuMestreBR/lara-motor/blob/main/README.en.md).
+- No plugin do OpenCode, por enquanto, só português.
+
+**In English**
+
+- **Lara now speaks English too.** The first option in the settings is *Language* (*Idioma*): automatic (same as Kore), Portuguese or English. Buttons, captions, voice and the way she understands you change together, right away. If a conversation is open, it ends: click the orb to start again.
+- If you already use her, she stays in Portuguese until you switch. New installations start in Kore's language.
+- The project page now has an [English version](https://github.com/SeuMestreBR/lara-motor/blob/main/README.en.md).
+- The OpenCode plugin is still in Portuguese only.
+
 ## 1.4.0 — 31/12/2026
 
 - **Ajude a melhorar a Lara Live.** No fim dos ajustes e na página do projeto há um QR Code e um código Pix, e o PayPal para quem está fora do Brasil, para quem quiser contribuir com o valor que quiser. É voluntário: a Lara continua de graça, nada muda no uso, e ela não fica pedindo.

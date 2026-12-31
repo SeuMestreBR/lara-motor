@@ -1,6 +1,6 @@
 # Lara — fale com o seu programa e ela faz
 
-**by [SeuMestreBR](https://github.com/SeuMestreBR)**
+**by [SeuMestreBR](https://github.com/SeuMestreBR)** · [English](README.en.md)
 
 [![Downloads](https://img.shields.io/github/downloads/SeuMestreBR/lara-motor/total?label=downloads&color=6a4dff)](https://github.com/SeuMestreBR/lara-motor/releases) [![Versão](https://img.shields.io/github/v/release/SeuMestreBR/lara-motor?label=vers%C3%A3o&color=35a48a)](NOVIDADES.md)
 
@@ -35,6 +35,14 @@ https://github.com/SeuMestreBR/lara-motor/releases/latest/download/lara-motor.zi
 ![Ajustes da Lara no Kore: chave do Gemini, modelo Gemini Live, voz, narração, tamanho e visual do orbe](imagens/ajustes.jpg)
 
 **5. Feche os ajustes, clique no orbe e fale.** Se o computador perguntar do microfone, permita.
+
+## Idioma
+
+A Lara fala **português** e **inglês**. Botões, legendas, voz e o jeito de entender você mudam juntos.
+
+Quem instala agora começa no idioma em que o Kore estiver. Para escolher, abra os ajustes (botão **⋯** embaixo do orbe): **Idioma** é a primeira opção. Troca na hora; se houver conversa aberta, ela encerra, e um clique no orbe recomeça.
+
+Quem já usava uma versão anterior à 1.5.0 continua em português até trocar.
 
 ## Como usar
 
@@ -137,6 +145,7 @@ Detalhes: `INTEGRAR.md`, parte F.
 
 - `lara.js` — o motor: ouve, fala, deixa interromper, executa ações, volta sozinho se a ligação cair
 - `orbe.js` — o visual: sete orbes que reagem à voz
+- `idiomas/` — os idiomas: `en.js` é o inglês; para criar outro, copie e traduza
 - `exemplo.html` — uma página completa e simples para copiar
 - `INTEGRAR.md` — **passo a passo para outra IA colocar em qualquer sistema**
 - `kore/` — o plugin do Kore (`index.js`, na raiz do repositório, é ele já montado)

@@ -2,6 +2,8 @@
 // TEXTO: o que a Lara escreve. Ditado (a fala vira texto na caixa do Kore), transcrição guardada e aviso de versão nova. Usado por janela.js.
 (() => {
   'use strict';
+  /** A frase no idioma escolhido (idiomas/idioma.js); sem ele, em português. */
+  const fr = (s, ...v) => (globalThis.laraIdioma ? laraIdioma.t(s, ...v) : typeof s === 'string' ? s : s.reduce((a, x, i) => a + v[i - 1] + x));
   const GOOGLE = 'https://generativelanguage.googleapis.com', MAXIMO = 10 * 60000, GUARDA = 300000; // ditado de até 10 min; transcrições somam até 300 mil letras
 
   // ---- microfone ----
@@ -24,7 +26,7 @@
     const cheio = setTimeout(aoEncher, MAXIMO), desligar = () => { clearTimeout(cheio); if (g.state !== 'inactive') g.stop(); for (const t of fluxo.getTracks()) t.stop(); };
     return { cancelar: desligar, parar: async () => {
       if (g.state !== 'inactive') { g.stop(); } await parou; desligar();
-      const ctx = new AudioContext({ sampleRate: 16000 }); try { return wav((await ctx.decodeAudioData(await new Blob(partes, { type: g.mimeType }).arrayBuffer())).getChannelData(0)); } catch { throw new Error('A gravação saiu vazia. Tente de novo e fale por mais tempo.'); } finally { ctx.close(); }
+      const ctx = new AudioContext({ sampleRate: 16000 }); try { return wav((await ctx.decodeAudioData(await new Blob(partes, { type: g.mimeType }).arrayBuffer())).getChannelData(0)); } catch { throw new Error(fr`A gravação saiu vazia. Tente de novo e fale por mais tempo.`); } finally { ctx.close(); }
     } };
   };
   const wav = (som) => {
@@ -37,8 +39,8 @@
   /** modo: "exato" (palavra por palavra) ou "arrumado" (sem "é…", repetição e correção no meio). store: false pede ao Google para não guardar. */
   const transcrever = async (chave, som, modo) => {
     const r = await fetch(`${GOOGLE}/v1beta/interactions`, { method: 'POST', signal: AbortSignal.timeout(120000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify({ model: 'gemini-transcribe-1', store: false, input: [{ type: 'audio', data: await base64(som), mime_type: 'audio/wav' }], ...(modo === 'arrumado' ? { generation_config: { transcription_config: { mode: 'smart' } } } : {}) }) })
-      .catch(() => { throw new Error('Não consegui falar com o Google.'); });
-    if (!r.ok) throw new Error(r.status === 429 ? 'O limite da sua chave no Google acabou por agora.' : r.status >= 500 ? 'O Google está ocupado.' : `O Google recusou o ditado (${r.status}).`);
+      .catch(() => { throw new Error(fr`Não consegui falar com o Google.`); });
+    if (!r.ok) throw new Error(r.status === 429 ? fr`O limite da sua chave no Google acabou por agora.` : r.status >= 500 ? fr`O Google está ocupado.` : fr`O Google recusou o ditado (${r.status}).`);
     const d = await r.json(), blocos = d.steps ? d.steps.filter((s) => s.type === 'model_output').flatMap((s) => s.content || []) : d.outputs || [];
     return blocos.map((b) => b.text || '').join('').trim();
   };
@@ -54,8 +56,8 @@
   const lerTudo = (ler) => { try { const x = JSON.parse(ler('transcricao')); return Array.isArray(x) ? x : []; } catch { return []; } };
   /** Guarda (ou atualiza) uma conversa. As mais antigas saem quando passa do limite. */
   const anotar = (ler, por, nova) => { const todas = lerTudo(ler).filter((x) => x.quando !== nova.quando); todas.push(nova); let t; while ((t = JSON.stringify(todas)).length > GUARDA && todas.length > 1) todas.shift(); por('transcricao', t); };
-  const data = (n) => new Date(n).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const emTexto = (x) => `${x.titulo || 'Conversa'} — ${data(x.quando)}\n\n${x.falas.map((f) => `${f.quem === 'lara' ? x.ela || 'Lara' : 'Você'}: ${f.texto.trim()}`).join('\n')}\n`;
+  const data = (n) => new Date(n).toLocaleString(globalThis.laraIdioma?.local || 'pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const emTexto = (x) => `${x.titulo || fr`Conversa`} — ${data(x.quando)}\n\n${x.falas.map((f) => `${f.quem === 'lara' ? x.ela || 'Lara' : fr`Você`}: ${f.texto.trim()}`).join('\n')}\n`;
   const copiar = async (texto) => {
     try { await navigator.clipboard.writeText(texto); return true; } catch { /* o Kore pode não deixar: vai do jeito antigo */ }
     const t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
